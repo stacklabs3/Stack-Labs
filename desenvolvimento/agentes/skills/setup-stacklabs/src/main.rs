@@ -50,13 +50,184 @@ const CAMINHOS_DOS_WATCHDOGS: [&str; 5] = [
 const WATCHDOGS_ANTIGOS: [&str; 2] = [".claude/hooks", ".claude/validador"];
 /// Pastas que ficam idênticas às do modelo: arquivo que saiu da fonte sai do projeto.
 const PASTAS_ESPELHADAS: [&str; 2] = [".claude/watchdogs", ".claude/githooks"];
-/// Pasta de artefatos de compilação do cargo: nunca é copiada, em nenhum nível.
 /// Skills do Matt que o método libera para o agente rodar a cadeia sozinho: sai a linha `disable-model-invocation`.
-const SKILLS_SEM_TRAVA: [&str; 5] = ["wayfinder", "handoff", "to-spec", "to-tickets", "implement"];
-/// Âncora do `implement-spec` do Matt: o remendo entra logo depois do parágrafo que a começa.
-const ANCORA_DO_IMPLEMENT_SPEC: &str = "Communication to and from subagents should be sparse.";
-const REMENDO_DO_IMPLEMENT_SPEC: &str = "**Implementer subagents** run **one at a time**, never in parallel: this machine has no swap, and two builds at once kill every process, the agent's shell included. (Remendo do método StackLabs sobre o upstream, aplicado pelo `/setup-stacklabs`.)";
+/// A `triage` entra para a Torre triar sem uma pessoa (piloto de 01/12/2026).
+const SKILLS_SEM_TRAVA: [&str; 6] = [
+    "wayfinder",
+    "handoff",
+    "to-spec",
+    "to-tickets",
+    "implement",
+    "triage",
+];
 
+/// Onde o texto de um remendo ancorado entra.
+#[derive(Clone, Copy)]
+enum PosicaoDoRemendo {
+    /// Logo depois do parágrafo (até a próxima linha em branco) que contém a âncora.
+    DepoisDoParagrafo,
+    /// No lugar da âncora, que some.
+    NoLugarDaAncora,
+}
+
+/// Remendo do método num arquivo de uma skill do Matt, preso a um trecho do upstream.
+struct RemendoAncorado {
+    skill: &'static str,
+    arquivo: &'static str,
+    ancora: &'static str,
+    texto: &'static str,
+    posicao: PosicaoDoRemendo,
+}
+
+/// Os remendos ancorados do método às skills do Matt, na ordem em que se aplicam. A âncora aparece
+/// uma vez só no upstream; âncora que sumiu ou se repetiu faz a instalação falhar, para o remendo
+/// ser revisto aqui em vez de sumir calado. Texto e âncora nunca contêm um ao outro: é assim que o
+/// remendo sabe que já entrou.
+const REMENDOS_ANCORADOS: [RemendoAncorado; 13] = [
+    // implement-spec: implementadores um por vez (máquina sem swap).
+    RemendoAncorado {
+        skill: "implement-spec",
+        arquivo: "SKILL.md",
+        ancora: "Communication to and from subagents should be sparse.",
+        texto: "**Implementer subagents** run **one at a time**, never in parallel: this machine has no swap, and two builds at once kill every process, the agent's shell included. (Remendo do método StackLabs sobre o upstream, aplicado pelo `/setup-stacklabs`.)",
+        posicao: PosicaoDoRemendo::DepoisDoParagrafo,
+    },
+    // to-tickets, passo 2: a exploração deixa de ser opcional e alimenta o *Contexto técnico*.
+    RemendoAncorado {
+        skill: "to-tickets",
+        arquivo: "SKILL.md",
+        ancora: "### 2. Explore the codebase (optional)\n",
+        texto: "### 2. Explore the codebase\n",
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    RemendoAncorado {
+        skill: "to-tickets",
+        arquivo: "SKILL.md",
+        ancora: "If you have not already explored the codebase, do so to understand the current state of the code.",
+        texto: "If you have not already explored the codebase, do so, as deep as the change goes: what already exists, what must be preserved, how the solution fits, which rules and risks it meets. This is what each ticket's *Contexto técnico* is written from.",
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    // to-tickets, passo 3: a seção *Slices of this repo*.
+    RemendoAncorado {
+        skill: "to-tickets",
+        arquivo: "SKILL.md",
+        ancora: "</vertical-slice-rules>",
+        texto: concat!(
+            "#### Slices of this repo (StackLabs method)\n",
+            "\n",
+            "These bind every ticket published here, and the brief `/triage` writes. Where the project's `AGENTS.md` sets its own value in *Regras deste projeto* (the ceiling, the surfaces, who decides), that value wins.\n",
+            "\n",
+            "- **One owner per story.** Every user story of the spec has exactly one owner slice; a story split across slices says which sentence each half delivers. A slice with no story is merged or justified. The ticket's `## Cobre` lists them with the surface: \"US3; US12 (app and web)\". A text or label fixed by a decision the spec cites is copied into the owner's criterion.\n",
+            "- **Concrete criteria.** Numbered `C1`, `C2`…, one per sentence delivered, each with the input, the outcome and the surface where it shows (app, web, panel, API: the surfaces the project has). An error criterion names the status and the doc that fixes it; \"with a warning\", \"visible\" and \"guides\" ask for the screen and the text. Example: \"C1. Departure moved from 06:00 to 06:10: every buyer sees, in the app, the notification with both times.\"\n",
+            "- **Ceiling: 400 estimated lines of production code** (tests, generated files and messages out). Above it, split by **behaviour**, never by layer; with no coherent split, write the reason in the ticket. A tiny slice that shares file and risk with a sibling joins it.\n",
+            "- **Preparation ticket.** New code and the stretch it directly touches leave following the rules. When bringing that stretch to the rules passes the ceiling, it becomes its own ticket, natively blocking the main one. The estimate is an estimate. A problem around the stretch becomes a bug or improvement issue, with the evidence and the rule, after searching the existing ones and grouping what forms one coherent fix.\n",
+            "- **`## Contexto técnico`**: what already exists, what is preserved, the steps in plain language (pseudocode fits), the risks, with the name and the **approximate location** (module or folder) of each resource. Line numbers and final code stay out.",
+        ),
+        posicao: PosicaoDoRemendo::DepoisDoParagrafo,
+    },
+    // to-tickets, passo 4: a checagem de cobertura antes do quiz.
+    RemendoAncorado {
+        skill: "to-tickets",
+        arquivo: "SKILL.md",
+        ancora: "### 4. Quiz the user\n\nPresent the proposed breakdown as a numbered list.",
+        texto: concat!(
+            "### 4. Check the coverage, then quiz the user\n",
+            "\n",
+            "Before the quiz, build the **story × slice** table from *Slices of this repo*. Then have one fresh `sonnet` subagent read the spec, the ADRs it cites and all the drafts **together** and return: stories without exactly one owner; slices that duplicate or empty each other; each criterion against the ADR item it touches, with the excerpt and `concorda` or `exige alteração`; and the product questions in one list. Skip the subagent when there is no larger plan behind the slices. Questions and contradictions are decided by whoever the project's `AGENTS.md` names for them in *Regras deste projeto*; with no one named, by the user. Done when every story has one owner and no contradiction is left open.\n",
+            "\n",
+            "Show the table with the breakdown. Present the proposed breakdown as a numbered list.",
+        ),
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    // to-tickets, os dois modelos: critérios numerados, *Cobre* e *Contexto técnico*.
+    RemendoAncorado {
+        skill: "to-tickets",
+        arquivo: "SKILL.md",
+        ancora: "- [ ] Acceptance criterion 1\n- [ ] Acceptance criterion 2\n",
+        texto: concat!(
+            "- [ ] C1. Acceptance criterion\n",
+            "- [ ] C2. Acceptance criterion\n",
+            "\n",
+            "**Cobre:** and **Contexto técnico:**, as in the issue template.\n",
+        ),
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    RemendoAncorado {
+        skill: "to-tickets",
+        arquivo: "SKILL.md",
+        ancora: "- [ ] Criterion 1\n- [ ] Criterion 2\n",
+        texto: concat!(
+            "- [ ] C1. Criterion\n",
+            "- [ ] C2. Criterion\n",
+            "\n",
+            "## Cobre\n",
+            "\n",
+            "The user stories this ticket owns, with the surface.\n",
+            "\n",
+            "## Contexto técnico\n",
+            "\n",
+            "What exists, what is preserved, the steps, the risks, with name and approximate location.\n",
+        ),
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    // to-tickets, parágrafo final: nome e local aproximado entram, linha e código final não.
+    RemendoAncorado {
+        skill: "to-tickets",
+        arquivo: "SKILL.md",
+        ancora: "In either form, avoid specific file paths or code snippets: they go stale fast.",
+        texto: "In either form, keep line numbers and final code out (names and approximate location go in *Contexto técnico*): they go stale fast.",
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    // triage, passo 5: os desfechos `ready-for-agent` e `ready-for-human`.
+    RemendoAncorado {
+        skill: "triage",
+        arquivo: "SKILL.md",
+        ancora: concat!(
+            "   - `ready-for-agent`: post an agent brief comment ([AGENT-BRIEF.md](AGENT-BRIEF.md)).\n",
+            "   - `ready-for-human`: same structure as an agent brief, but note why it can't be delegated (judgment calls, external access, design decisions, manual testing).\n",
+        ),
+        texto: concat!(
+            "   - `ready-for-agent`: post an agent brief comment ([AGENT-BRIEF.md](AGENT-BRIEF.md)) that meets *Slices of this repo* of the `to-tickets` skill, and write its numbered criteria, `## Cobre` (when there is a spec) and `## Contexto técnico` in the issue body, with the link to the brief: the body is the criterion in force. Above the ceiling, the issue is split or becomes the preparation ticket plus the main one.\n",
+            "   - `ready-for-human`: same structure as an agent brief, with why it can't be delegated. Only what only a person does (paying, entering a credential, sending something to someone, a physical device, a real account, information only they have), plus what the project's `AGENTS.md` keeps with a person in *Regras deste projeto*.\n",
+        ),
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    // triage, AGENT-BRIEF.md: corpo da issue, local aproximado e os passos do *Contexto técnico*.
+    RemendoAncorado {
+        skill: "triage",
+        arquivo: "AGENT-BRIEF.md",
+        ancora: "The original body and discussion are context: the agent brief is the contract.",
+        texto: "The brief's criteria also go in the issue body, which is the criterion in force; the rest of the original body and the discussion are context.",
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    RemendoAncorado {
+        skill: "triage",
+        arquivo: "AGENT-BRIEF.md",
+        ancora: "- **Don't** reference file paths: they go stale\n",
+        texto: concat!(
+            "- **Do** give the approximate location (module or folder) of each resource named (*Slices of this repo* of the `to-tickets` skill)\n",
+            "- **Don't** reference exact file paths: they go stale\n",
+        ),
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    RemendoAncorado {
+        skill: "triage",
+        arquivo: "AGENT-BRIEF.md",
+        ancora: "The agent will explore the codebase fresh and make its own implementation decisions.",
+        texto: "The agent will explore the codebase fresh and make its own implementation decisions; the plain-language steps of *Contexto técnico* orient it without settling them.",
+        posicao: PosicaoDoRemendo::NoLugarDaAncora,
+    },
+    // pr, *Evidence*: a prova que um critério pede na PR vai no corpo, sob o id do critério.
+    RemendoAncorado {
+        skill: "pr",
+        arquivo: "SKILL.md",
+        ancora: "Execution-based evidence is A-tier.",
+        texto: "**Proof a criterion asks for.** Every acceptance criterion of a closed issue that asks for proof in the PR (a command's output, a commit, a print) gets that proof pasted here, under the criterion's id (`#123 C1`). Strip personal data, secrets and tokens before pasting. (Remendo do método StackLabs sobre o upstream, aplicado pelo `/setup-stacklabs`.)",
+        posicao: PosicaoDoRemendo::DepoisDoParagrafo,
+    },
+];
+
+/// Pasta de artefatos de compilação do cargo: nunca é copiada, em nenhum nível.
 const PASTA_DE_COMPILACAO: &str = "target";
 const LABELS_DO_METODO: [&str; 17] = [
     "wayfinder:map",
@@ -245,11 +416,63 @@ fn pastas_iguais(pasta_a: &Path, pasta_b: &Path) -> Resultado<bool> {
         }))
 }
 
-/// Aplica no `SKILL.md` copiado os remendos do método às skills do Matt (nada a fazer nas demais).
+/// Aplica num conteúdo um remendo ancorado: `Ok(None)` quando ele já está lá.
+fn aplicar_remendo_ancorado(conteudo: &str, remendo: &RemendoAncorado) -> Result<Option<String>, String> {
+    let ancora = remendo.ancora;
+    let texto_do_remendo = remendo.texto;
+    if texto_do_remendo.contains(ancora) || ancora.contains(texto_do_remendo) {
+        return Err(format!(
+            "o remendo de {} contém a própria âncora ({ancora:?}), ou o contrário; corrija o remendo em main.rs",
+            remendo.skill
+        ));
+    }
+    // Depois do parágrafo, a âncora fica: o texto presente basta. No lugar dela, ela também some.
+    let ja_aplicado = match remendo.posicao {
+        PosicaoDoRemendo::DepoisDoParagrafo => conteudo.contains(texto_do_remendo),
+        PosicaoDoRemendo::NoLugarDaAncora => {
+            conteudo.contains(texto_do_remendo) && !conteudo.contains(ancora)
+        }
+    };
+    if ja_aplicado {
+        return Ok(None);
+    }
+    let ocorrencias_da_ancora = conteudo.matches(ancora).count();
+    if ocorrencias_da_ancora > 1 {
+        return Err(format!(
+            "a âncora do remendo ({ancora:?}) aparece {ocorrencias_da_ancora} vezes no upstream; atualize o remendo em main.rs"
+        ));
+    }
+    let Some(inicio_da_ancora) = conteudo.find(ancora) else {
+        return Err(format!(
+            "a âncora do remendo ({ancora:?}) sumiu do upstream; atualize o remendo em main.rs"
+        ));
+    };
+    let remendado = match remendo.posicao {
+        PosicaoDoRemendo::NoLugarDaAncora => conteudo.replacen(ancora, texto_do_remendo, 1),
+        PosicaoDoRemendo::DepoisDoParagrafo => {
+            let fim_do_paragrafo = conteudo[inicio_da_ancora..]
+                .find("\n\n")
+                .map_or(conteudo.len(), |posicao| inicio_da_ancora + posicao + 2);
+            let mut conteudo_com_remendo = conteudo[..fim_do_paragrafo].to_string();
+            if !conteudo_com_remendo.ends_with("\n\n") {
+                let separador = if conteudo_com_remendo.ends_with('\n') { "\n" } else { "\n\n" };
+                conteudo_com_remendo.push_str(separador);
+            }
+            conteudo_com_remendo.push_str(texto_do_remendo);
+            conteudo_com_remendo.push_str("\n\n");
+            conteudo_com_remendo.push_str(&conteudo[fim_do_paragrafo..]);
+            conteudo_com_remendo
+        }
+    };
+    Ok(Some(remendado))
+}
+
+/// Aplica na skill do Matt copiada os remendos do método (nada a fazer nas demais): tira a trava
+/// das `SKILLS_SEM_TRAVA` e aplica os `REMENDOS_ANCORADOS` dela.
 fn remendar_skill_do_matt(pasta_da_skill: &Path) -> Resultado<()> {
     let nome = nome_da_pasta(pasta_da_skill);
-    let arquivo = pasta_da_skill.join("SKILL.md");
     if SKILLS_SEM_TRAVA.contains(&nome.as_str()) {
+        let arquivo = pasta_da_skill.join("SKILL.md");
         let conteudo =
             fs::read_to_string(&arquivo).map_err(|erro| format!("{}: {erro}", texto(&arquivo)))?;
         let sem_trava: String = conteudo
@@ -257,29 +480,17 @@ fn remendar_skill_do_matt(pasta_da_skill: &Path) -> Resultado<()> {
             .filter(|linha| !linha.starts_with("disable-model-invocation:"))
             .collect();
         fs::write(&arquivo, sem_trava).map_err(|erro| format!("{}: {erro}", texto(&arquivo)))?;
-    } else if nome == "implement-spec" {
+    }
+    for remendo in REMENDOS_ANCORADOS.iter().filter(|remendo| remendo.skill == nome) {
+        let arquivo = pasta_da_skill.join(remendo.arquivo);
         let conteudo =
             fs::read_to_string(&arquivo).map_err(|erro| format!("{}: {erro}", texto(&arquivo)))?;
-        if conteudo.contains(REMENDO_DO_IMPLEMENT_SPEC) {
-            return Ok(());
+        let remendado = aplicar_remendo_ancorado(&conteudo, remendo)
+            .map_err(|erro| format!("{}: {erro}", texto(&arquivo)))?;
+        if let Some(conteudo_remendado) = remendado {
+            fs::write(&arquivo, conteudo_remendado)
+                .map_err(|erro| format!("{}: {erro}", texto(&arquivo)))?;
         }
-        let Some(inicio) = conteudo.find(ANCORA_DO_IMPLEMENT_SPEC) else {
-            return Err(format!(
-                "{}: a âncora do remendo (\"{ANCORA_DO_IMPLEMENT_SPEC}\") sumiu do upstream; atualize o remendo em main.rs",
-                texto(&arquivo)
-            ));
-        };
-        let fim_do_paragrafo = conteudo[inicio..]
-            .find("\n\n")
-            .map_or(conteudo.len(), |posicao| inicio + posicao + 2);
-        let mut remendado = conteudo[..fim_do_paragrafo].to_string();
-        if !remendado.ends_with("\n\n") {
-            remendado.push_str("\n\n");
-        }
-        remendado.push_str(REMENDO_DO_IMPLEMENT_SPEC);
-        remendado.push_str("\n\n");
-        remendado.push_str(&conteudo[fim_do_paragrafo..]);
-        fs::write(&arquivo, remendado).map_err(|erro| format!("{}: {erro}", texto(&arquivo)))?;
     }
     Ok(())
 }

@@ -1,0 +1,107 @@
+{
+  "repo": "stacklabs3/excurfly",
+  "branch_base": "dev",
+  "comando_integrar": "scripts/agents/integrar-item.sh",
+  "comando_ci_local": "scripts/ci-local.sh",
+  "ambiente_do_ci_local_nos_ajustes": {},
+  "comando_com_trava": "scripts/homologacao/agente/com-trava.sh",
+  "trava_dos_comandos_pesados": "$HOME/.stacklabs/pesado.lock",
+  "comando_preparar_worktree": ".claude/skills/orquestrar-issues/preparar-worktree.sh",
+  "comando_conferir_prototipo": "node scripts/prototipo/conferir.mjs",
+  "workflows_a_conferir_depois_dos_ajustes": [
+    "Excurfly admin CI",
+    "Shellcheck CI"
+  ],
+  "humano": "Matheus",
+  "intervalo_segundos": 120,
+  "minutos_sem_saida": 45,
+  "minutos_fila_parada": 20,
+  "minutos_entre_varreduras_fora_da_dev": 30,
+  "dias_de_branch_para_varrer": 21,
+  "horas_para_reavaliar_parado": 12,
+  "horas_de_seguranca_do_parado": 72,
+  "max_filas_codigo": 2,
+  "tamanho_do_lote": 10,
+  "max_laterais": 0,
+  "grillings_extras": 0,
+  "max_continuacoes": 6,
+  "contas_do_claude": {
+    "1": null,
+    "2": "~/.claude-conta2"
+  },
+  "contas_da_torre": [
+    "1"
+  ],
+  "settings_das_execucoes": ".claude/torre/settings-das-execucoes.json",
+  "rotulos_fora": [
+    "ready-for-human",
+    "depois-do-lancamento",
+    "needs-info",
+    "wontfix"
+  ],
+  "rotulos_de_triagem": [
+    "needs-triage",
+    "needs-info",
+    "ready-for-agent",
+    "ready-for-human",
+    "wontfix"
+  ],
+  "rotulos_do_metodo": [
+    "wayfinder:map",
+    "wayfinder:research",
+    "wayfinder:grilling",
+    "wayfinder:prototype",
+    "wayfinder:task",
+    "spec",
+    "mapa-inicial:arquitetura",
+    "mapa-inicial:prototipo",
+    "mapa-inicial:fases",
+    "mapa-inicial:regras-de-codigo",
+    "mapa-inicial:infra",
+    "depois-do-lancamento"
+  ],
+  "issues_fora": {},
+  "issues_de_ajustes": {},
+  "prioridade_do_lote": {},
+  "branches_a_continuar": {},
+  "rotulo_chrome_local": "chrome-local",
+  "chrome_device_id": "",
+  "chrome_nome": "",
+  "lados_do_par": [
+    {
+      "nome": "servidor",
+      "pastas": "backend, organizer-web, excurfly-admin"
+    },
+    {
+      "nome": "fronts",
+      "pastas": "passenger-web, passenger-app, shared, design-karavana, docs, scripts"
+    }
+  ],
+  "lateral_das_melhorias": {
+    "titulo": "Melhorias da retrospectiva de 20/11",
+    "handoff": ".scratch/torre/handoff-torre-autonoma.md",
+    "branch": "chore/melhorias-retro-2011",
+    "na_pr": "M3, M5, M6, M7 e M9",
+    "pelo_triage": "M1, M2 e M4"
+  },
+  "textos_do_projeto": {
+    "ficam_com_o_humano": "pagar, inserir credencial, enviar algo a alguém, painel do Asaas e contas externas (Meta), aparelho físico, conta real e informação que só ele tem",
+    "dependencias_do_humano": "dinheiro, credenciais, Asaas, Meta, advogado",
+    "delegacao_de_risco": "a coordenação aprova por delegação (exceção Q11); a linha em `docs/riscos.md` diz \"aprovado pela coordenação, por delegação\".",
+    "direcao_visual": "Na direção visual, somam-se `/ui-ux-pro-max`, `/bencium-impact-designer` e `/emil-design-eng`, dentro do `design-karavana/` (fonte da verdade visual) e dos tokens (ADR-0026).",
+    "etapa_antes_do_codigo": "Antes do código, cada issue passa pelo pré-implementador (`/orquestrar-issues`, *O pré-implementador*). A lacuna da entrada você decide pelas delegações e registra no corpo da issue; devolva só a que é de uma pessoa.",
+    "arquivos_compartilhados_no_par": "os arquivos de mensagens (três idiomas e ARB) e o contrato gerado",
+    "quem_junta_os_compartilhados": "a que entrar por último na `dev` junta as chaves e gera o contrato de novo",
+    "exemplos_de_comando_pesado": "build, `next dev`, e2e, `pnpm install`",
+    "worktree_nasce_sem": "`node_modules`, sem o `backend/.env` e sem o gerado do passenger-app",
+    "nunca_no_preparo": "ligue o `node_modules` do checkout principal por symlink",
+    "prototipo_fonte_visual": "O protótipo da Karavana é o `design-karavana/` (fonte da verdade visual).",
+    "evidencia_visual": "publicados na branch `evidencias` (`docs/agents/evidencia-visual.md`)",
+    "ci_local_rodada_recortada": "Depois de cada correção, pode rodar a **rodada recortada** (`scripts/ci-local.sh <pr> <pasta-nova> --jobs <workflow>/<job>[,…]`) só com os jobs que caíram e os que ficaram \"não rodou (o job X não passou)\" (`grep -l '^falhou\\|^não rodou (o job' <pasta>/ci-local-<pr>/estado/*`), cada rodada na sua pasta; a recortada verde sai 3 e nunca é prova, e a vermelha volta à correção. Verde, rode a completa em seguida.",
+    "doc_ciclo_do_lote": "`docs/agents/orquestracao.md`, *O ciclo do lote*",
+    "doc_regra_do_lote": "AGENTS.md, *CI por lote*",
+    "doc_torre_decide": "`AGENTS.md`, *A Torre decide*",
+    "doc_comandos_pesados": "`docs/agents/comandos-pesados.md`",
+    "doc_prototipos": "`docs/agents/prototipos.md`"
+  }
+}

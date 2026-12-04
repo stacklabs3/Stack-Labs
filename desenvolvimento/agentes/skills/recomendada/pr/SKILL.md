@@ -163,6 +163,8 @@ Screenshots are S-tier - when the environment is set up for it and the change is
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
+**Proof a criterion asks for:** every acceptance criterion of a closed issue that asks for proof in the PR (a command's output, a commit, a print) gets that proof pasted here, under the criterion's id (`#<issue> C1`). In an `/orquestrar-issues` queue the proofs wait in `.scratch/<integração>/prova-<n>-C<k>.md`. Strip personal data, secrets and tokens before pasting.
+
 ### Merge Danger
 
 Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.

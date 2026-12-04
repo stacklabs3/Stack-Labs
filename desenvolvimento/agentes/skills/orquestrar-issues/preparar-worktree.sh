@@ -1,6 +1,9 @@
 #!/bin/sh
 # Prepara a worktree de uma issue para o primeiro type-check ou teste. A worktree nasce só com o que o
-# git versiona: sem dependências instaladas, sem os .env e sem o código gerado.
+# git versiona: sem dependências instaladas, sem os .env, sem o código gerado e sem os acessos do agente.
+#
+# Em todo preparo, antes de tudo, copia do checkout principal o `.claude/settings.local.json` (os acessos
+# do agente, fora do git): sem ele, a sessão da worktree para pedindo permissão a cada comando.
 #
 # uso (de dentro da worktree):  sh .claude/skills/orquestrar-issues/preparar-worktree.sh [<pasta> ...]
 #
@@ -23,6 +26,15 @@ raiz_do_checkout_principal=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
 if [ "$raiz_da_worktree" = "$raiz_do_checkout_principal" ]; then
   echo "preparar-worktree: este é o checkout principal, nada a preparar."
   exit 0
+fi
+
+acessos_do_principal="$raiz_do_checkout_principal/.claude/settings.local.json"
+if [ -f "$acessos_do_principal" ]; then
+  mkdir -p "$raiz_da_worktree/.claude"
+  cp "$acessos_do_principal" "$raiz_da_worktree/.claude/settings.local.json"
+  echo "preparar-worktree: .claude/settings.local.json copiado do checkout principal."
+else
+  echo "preparar-worktree: o checkout principal não tem .claude/settings.local.json; a worktree fica com os acessos padrão."
 fi
 
 if [ -f "$raiz_da_worktree/.claude/preparar-worktree.sh" ]; then

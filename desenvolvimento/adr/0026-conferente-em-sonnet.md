@@ -1,5 +1,8 @@
 # Conferente em Sonnet; implementador, revisor e diagnosticador em Opus
 
+**Emendada pela [ADR 0029](0029-implementador-em-sonnet-no-ciclo-1.md):** o implementador roda em
+Sonnet no ciclo 1 e em Opus na correção.
+
 Emenda a ADR 0005, que pôs todos os papéis da orquestração em `opus`. Rodando as filas do Excurfly, o
 limite semanal do plano virou gargalo, e a PR 33 propôs dividir por papel: a 1ª implementação e a
 conferência em Sonnet, o julgamento e as correções em Opus. Depois dela veio a ADR 0023: o
