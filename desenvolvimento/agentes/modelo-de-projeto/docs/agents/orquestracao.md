@@ -123,7 +123,7 @@ própria execução (regra **A Torre decide** do `AGENTS.md`):
 
 1. **Pesquise** e cite as fontes (regra 2).
 2. **Passe pelas lentes:** `human-architect-mindset` e `domain-modeling`, e, quando o projeto as tem,
-   `ceo-advisor`, `cto-advisor` e `cpo-advisor`.
+   `ceo-advisor` e `cto-advisor`; a `cpo-advisor` entra quando a pergunta é de produto e ela ajuda.
 3. **Confira as decisões que já existem:** para cada ADR, decisão ou item de spec do assunto, o trecho
    citado e `concorda` ou `exige alteração`. A que exige alteração atualiza o documento contraditório no
    mesmo trabalho (a emenda da ADR vai na PR da issue).
