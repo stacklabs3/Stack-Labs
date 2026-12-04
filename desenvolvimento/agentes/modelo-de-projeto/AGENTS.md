@@ -84,7 +84,8 @@ ideia grande demais para uma sessão
     novo, fase nova ou continuação abre **janela nova** com o kickoff do `/nova-sessao`. Assunto
     paralelo vai para uma **sessão satélite**, fechada pelo `/voltar-a-principal`.
 13. **[W]** **Smart zone:** passou do limite, a próxima ação é o `/nova-sessao` (sem humano para colar
-    o kickoff, o `/handoff` do Matt). O orquestrador passa a rodada adiante já no aviso (450k, ou o de `ajustes`).
+    o kickoff, o `/handoff` do Matt). O orquestrador mede o próprio contexto antes de cada subagente e
+    passa a rodada adiante em 300k ([docs/agents/orquestracao.md](docs/agents/orquestracao.md)).
 14. **[W]** **Uma issue por sessão de `/implement`**; na orquestração, uma issue por subagente implementador.
 
 ### 7. Implementação
@@ -127,10 +128,11 @@ ideia grande demais para uma sessão
 
 ### 10. Contrato antes do código
 24. **[W]** **Antes da primeira linha de código de uma issue, publique nela o `## Contrato da fatia`**:
-    o que o diff toca e o vizinho que imita, as seams com os riscos `RK<n>`, as regras de código que o
-    alcançam, os termos do glossário, as ADRs e os critérios de aceite, cada um com o documento de onde
-    veio ([docs/agents/contrato-da-fatia.md](docs/agents/contrato-da-fatia.md)). O código cumpre o
-    contrato; a correção também, e muda uma linha dele só por escrito. O `vigia-codigo` devolve a
+    o que o diff toca e o vizinho que imita, o que já existe e ele reaproveita, as seams com os riscos
+    `RK<n>`, as regras de código que pedem decisão nele, os termos do glossário, as ADRs e cada critério
+    de aceite pelo número, cada um com o documento de onde veio
+    ([docs/agents/contrato-da-fatia.md](docs/agents/contrato-da-fatia.md)). O código cumpre o
+    contrato; a correção também, e muda uma linha dele só por adendo. O `vigia-codigo` devolve a
     regra de código quebrada a cada edição. **Código se edita com Edit e Write**: o `guarda-edicao`
     só vê essas ferramentas.
 
@@ -138,6 +140,18 @@ ideia grande demais para uma sessão
 25. **[W]** **A sessão roda as skills de `.claude/skills/`.** Uma **skill encoberta** (cópia pessoal
     diferente em `~/.claude/skills/`) sai do caminho pelo `--mover-homonimas` do `/setup-stacklabs`
     antes de ser chamada ([docs/agents/watchdogs.md](docs/agents/watchdogs.md#skills-encobertas)).
+
+### 12. A orquestração
+26. **Contrato conferido antes do código.** Na orquestração, o pré-implementador confere a entrada da
+    issue e o contrato antes da primeira linha de código, e todo adendo pede nova conferência
+    (`/orquestrar-issues`, *O pré-implementador*).
+27. **Uma fonte só para o critério.** A decisão, o brief ou o adendo que muda um critério edita o corpo
+    da issue no mesmo ato: o critério novo no lugar, o antigo riscado, o link da decisão. O corpo é o
+    critério vigente; o comentário explica.
+28. **A Torre decide.** Sem humano na linha, a decisão de produto e o conflito entre regras ou ADRs se
+    decidem com pesquisa e fontes, as lentes e a conferência das decisões que já existem; com o humano
+    presente, ele decide. Fica para `ready-for-human` só o que só a pessoa faz
+    ([docs/agents/orquestracao.md](docs/agents/orquestracao.md#a-torre-decide)).
 
 ## Agent skills
 

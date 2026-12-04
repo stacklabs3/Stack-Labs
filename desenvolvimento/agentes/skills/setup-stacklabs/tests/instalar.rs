@@ -165,6 +165,29 @@ impl Cenario {
         String::from_utf8_lossy(&saida.stdout).trim().to_string()
     }
 
+    /// Troca as skills de mentira do Matt pelas reais que o método remenda, copiadas sem mudança de
+    /// mattpocock/skills v1.3.2 (commit fe3b143, licença MIT) em `tests/fixtures/matt-fe3b143/`.
+    fn com_skills_reais_do_matt(&self) {
+        let pasta_das_copias =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/matt-fe3b143");
+        for caminho_relativo in [
+            "to-tickets/SKILL.md",
+            "triage/SKILL.md",
+            "triage/AGENT-BRIEF.md",
+            "pr/SKILL.md",
+            "implement-spec/SKILL.md",
+        ] {
+            escrever(
+                &self.matt.join("skills").join(caminho_relativo),
+                &fs::read_to_string(pasta_das_copias.join(caminho_relativo)).unwrap(),
+            );
+        }
+        escrever(
+            &self.matt.join(".claude-plugin/plugin.json"),
+            r#"{ "version": "1.3.2", "skills": ["./skills/wayfinder", "./skills/to-tickets", "./skills/triage", "./skills/pr", "./skills/implement-spec"] }"#,
+        );
+    }
+
     fn com_watchdogs_antigos(&self) {
         escrever(
             &self.projeto.join(".claude/hooks/guarda-bash.mjs"),
@@ -710,6 +733,112 @@ fn skills_do_matt_chegam_com_os_remendos_do_metodo() {
         segunda_vez.ends_with("Nada a fazer: o projeto já está em dia.\n"),
         "{segunda_vez}"
     );
+}
+
+/// Posição do único trecho `procurado` em `conteudo`; falha se ele não aparece exatamente uma vez.
+fn posicao_unica(conteudo: &str, procurado: &str) -> usize {
+    assert_eq!(
+        conteudo.matches(procurado).count(),
+        1,
+        "{procurado:?} devia aparecer uma vez:\n{conteudo}"
+    );
+    conteudo.find(procurado).unwrap()
+}
+
+#[test]
+fn skills_reais_do_matt_recebem_cada_remendo_ancorado_uma_vez() {
+    let cenario = Cenario::novo();
+    cenario.com_skills_reais_do_matt();
+    cenario.relatorio(&[]);
+    let skills = cenario.projeto.join(".claude/skills");
+    let ler_skill =
+        |caminho_relativo: &str| fs::read_to_string(skills.join(caminho_relativo)).unwrap();
+
+    let to_tickets = ler_skill("to-tickets/SKILL.md");
+    assert!(!to_tickets.contains("disable-model-invocation"));
+    assert!(!to_tickets.contains("Explore the codebase (optional)"));
+    posicao_unica(&to_tickets, "### 2. Explore the codebase\n");
+    posicao_unica(&to_tickets, "do so, as deep as the change goes");
+    let fim_das_regras = posicao_unica(&to_tickets, "</vertical-slice-rules>");
+    let secao_do_metodo = posicao_unica(&to_tickets, "#### Slices of this repo");
+    let arestas = posicao_unica(&to_tickets, "Give each ticket its **blocking edges**");
+    assert!(fim_das_regras < secao_do_metodo && secao_do_metodo < arestas);
+    posicao_unica(&to_tickets, "**Ceiling: 400 estimated lines");
+    posicao_unica(&to_tickets, "### 4. Check the coverage, then quiz the user\n");
+    assert!(!to_tickets.contains("### 4. Quiz the user"));
+    posicao_unica(&to_tickets, "**story × slice** table");
+    posicao_unica(&to_tickets, "Show the table with the breakdown. Present the proposed");
+    posicao_unica(&to_tickets, "- [ ] C1. Acceptance criterion\n- [ ] C2. Acceptance criterion\n");
+    posicao_unica(&to_tickets, "**Cobre:** and **Contexto técnico:**, as in the issue template.");
+    posicao_unica(&to_tickets, "- [ ] C1. Criterion\n- [ ] C2. Criterion\n\n## Cobre\n");
+    posicao_unica(&to_tickets, "\n## Contexto técnico\n\nWhat exists");
+    posicao_unica(&to_tickets, "In either form, keep line numbers and final code out");
+    assert!(!to_tickets.contains("avoid specific file paths"));
+
+    let triage = ler_skill("triage/SKILL.md");
+    assert!(
+        !triage.contains("disable-model-invocation"),
+        "a Torre tria sem uma pessoa"
+    );
+    posicao_unica(&triage, "that meets *Slices of this repo* of the `to-tickets` skill");
+    posicao_unica(&triage, "Only what only a person does");
+    assert!(!triage.contains("but note why it can't be delegated"));
+
+    let agent_brief = ler_skill("triage/AGENT-BRIEF.md");
+    posicao_unica(&agent_brief, "which is the criterion in force");
+    posicao_unica(&agent_brief, "- **Do** give the approximate location (module or folder)");
+    posicao_unica(&agent_brief, "- **Don't** reference exact file paths: they go stale\n");
+    posicao_unica(&agent_brief, "the plain-language steps of *Contexto técnico* orient it");
+
+    let pull_request = ler_skill("pr/SKILL.md");
+    let evidencia_executada = posicao_unica(&pull_request, "Execution-based evidence is A-tier.");
+    let prova_do_criterio = posicao_unica(&pull_request, "**Proof a criterion asks for.**");
+    let perigo = posicao_unica(&pull_request, "### Merge Danger");
+    assert!(evidencia_executada < prova_do_criterio && prova_do_criterio < perigo);
+
+    let implement_spec = ler_skill("implement-spec/SKILL.md");
+    assert!(implement_spec.contains("disable-model-invocation: true"));
+    posicao_unica(&implement_spec, "run **one at a time**");
+
+    let segunda_vez = cenario.relatorio(&[]);
+    assert!(
+        segunda_vez.ends_with("Nada a fazer: o projeto já está em dia.\n"),
+        "{segunda_vez}"
+    );
+}
+
+#[test]
+fn ancora_que_sumiu_do_upstream_faz_a_instalacao_falhar() {
+    let cenario = Cenario::novo();
+    cenario.com_skills_reais_do_matt();
+    let arquivo_do_upstream = cenario.matt.join("skills/to-tickets/SKILL.md");
+    let upstream_sem_a_ancora = fs::read_to_string(&arquivo_do_upstream)
+        .unwrap()
+        .replace("### 4. Quiz the user", "### 4. Ask the user");
+    escrever(&arquivo_do_upstream, &upstream_sem_a_ancora);
+
+    let saida = cenario.rodar(&[]);
+    assert_eq!(saida.status.code(), Some(1));
+    let erro = String::from_utf8_lossy(&saida.stderr);
+    assert!(erro.contains("to-tickets/SKILL.md: a âncora do remendo (\"### 4. Quiz the user\\n\\nPresent the proposed breakdown as a numbered list.\") sumiu do upstream; atualize o remendo em main.rs"), "{erro}");
+    assert!(!cenario.projeto.join(".claude/skills/to-tickets").exists());
+}
+
+#[test]
+fn ancora_repetida_no_upstream_faz_a_instalacao_falhar() {
+    let cenario = Cenario::novo();
+    cenario.com_skills_reais_do_matt();
+    let arquivo_do_upstream = cenario.matt.join("skills/pr/SKILL.md");
+    let upstream_com_a_ancora_dobrada = format!(
+        "{}\nExecution-based evidence is A-tier.\n",
+        fs::read_to_string(&arquivo_do_upstream).unwrap()
+    );
+    escrever(&arquivo_do_upstream, &upstream_com_a_ancora_dobrada);
+
+    let saida = cenario.rodar(&[]);
+    assert_eq!(saida.status.code(), Some(1));
+    let erro = String::from_utf8_lossy(&saida.stderr);
+    assert!(erro.contains("pr/SKILL.md: a âncora do remendo (\"Execution-based evidence is A-tier.\") aparece 2 vezes no upstream"), "{erro}");
 }
 
 #[test]

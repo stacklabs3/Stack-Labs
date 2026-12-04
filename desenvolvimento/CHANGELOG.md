@@ -11,6 +11,41 @@ Cada versão do método StackLabs, a mais nova primeiro. A versão vive em [VERS
 
 Toda PR que muda `desenvolvimento/agentes/` sobe a versão e acrescenta a entrada aqui.
 
+## 6.0.0 (2026-12-04)
+
+Vindo do Excurfly, que roda assim desde o piloto conjunto de 02/12/2026 (lotes 18 a 20). Entra antes
+de o piloto terminar, por decisão do humano: o que a medida descartar sai numa versão seguinte.
+
+- **Torre autônoma (skill `torre`):** leva sozinha as issues do projeto até o fim, em execuções
+  headless do Claude Code (Opus), cada uma na sua worktree. Ciclo do lote: a fila de ajustes deixa a
+  base verde, o lote abre, um planejador divide o par em duas filas sem arquivo em comum, as filas
+  rodam o `/orquestrar-issues` e fazem o merge, e a fila de ajustes fecha o lote. A configuração mora
+  no projeto, em `.claude/torre/configuracao.json` (modelo em `configuracao.exemplo.json`); `repo`,
+  `branch_base` e `comando_integrar` são obrigatórios, e as demais chaves, quando faltam, fazem a
+  Torre pular o passo e avisar.
+- **Pré-implementador:** papel novo, em Sonnet, que confere a entrada da issue e o contrato antes do
+  código; todo adendo pede nova conferência.
+- **Orquestração do piloto no `/orquestrar-issues`:** pareceres do revisor e do conferente publicados
+  na issue a cada ciclo e conferidos antes do merge (`conferir-pareceres-da-issue.py`); um ciclo a
+  mais; conferência das regras `revisor` por tipo de prova (`conferir-regras-do-parecer.py`, campo
+  `verificacao.evidencia` em `docs/regras-de-codigo.json`); fatos do contrato conferidos antes do
+  pré-implementador (`conferir-fatos-do-contrato.py`); limite de 300 mil medido pelo orquestrador
+  (`medir-contexto.py`); fato do repo só passa adiante conferido.
+- **Contrato curto:** linha *Reaproveita*, critérios citados pelo número (`C3 → teste`), só as regras
+  que pedem decisão no diff, correção por adendo.
+- **Regras duras novas (26 a 28):** contrato conferido antes do código, uma fonte só para o critério
+  (o corpo da issue), a Torre decide.
+- **Implementador em Sonnet no ciclo 1** e Opus na correção (ADR 0029, emenda a 0026).
+- **Remendos nas skills do Matt**, aplicados pelo instalador por âncora: `to-tickets` (*Slices of
+  this repo*, critérios `C1…`, `## Cobre`, `## Contexto técnico`, checagem de cobertura), `triage`
+  (desfechos e `AGENT-BRIEF.md`; sai a trava, para a Torre triar) e `pr` (a prova que o critério
+  pede). Âncora que some ou se repete no upstream faz a instalação falhar.
+
+**O que o projeto faz à mão na atualização:** acrescentar `verificacao.evidencia` às regras `revisor`
+de `docs/regras-de-codigo.json` que não aceitam linha (sem o campo, vale `linha`); quem usa a Torre
+passa a configuração para as chaves novas (a do Excurfly está pronta em
+`skills/torre/testes/configuracao-excurfly.json`) e sobe por `.claude/skills/torre/torre.py`.
+
 ## 5.0.1 (2026-11-28)
 
 - **Endereço novo do Stack-Labs:** o repositório mudou para `stacklabs3/Stack-Labs`. O instalador

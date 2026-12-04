@@ -19,6 +19,26 @@ merge é o instalador em Rust desta pasta (`src/`), que o [`rodar`](rodar) compi
 você conduz e resolve o que ele devolver. Numa atualização, **a pessoa só dispara a skill**: nenhum
 passo pede confirmação ([ADR 0024](../../../adr/0024-atualizacao-do-metodo-sem-humano.md)).
 
+As skills do Matt chegam com os **remendos do método**, aplicados pelo instalador a cada instalação
+(`SKILLS_SEM_TRAVA` e `REMENDOS_ANCORADOS` em `src/main.rs`):
+
+- sem a linha `disable-model-invocation`, para o agente rodar a cadeia sozinho: `wayfinder`,
+  `handoff`, `to-spec`, `to-tickets`, `implement` e `triage` (a Torre tria sem uma pessoa);
+- `implement-spec`: implementadores um por vez, nunca em paralelo;
+- `to-tickets`: exploração obrigatória no passo 2, a seção *Slices of this repo* (um dono por
+  história, critérios `C1`… concretos, teto de 400 linhas estimadas, ticket de preparação,
+  `## Contexto técnico`), a checagem de cobertura antes do quiz no passo 4, `## Cobre` e
+  `## Contexto técnico` nos dois modelos e o parágrafo final (nome e local aproximado entram);
+- `triage`: os desfechos `ready-for-agent` (critérios no corpo da issue) e `ready-for-human` (só o
+  que só uma pessoa faz) do passo 5, e no `AGENT-BRIEF.md` o corpo como critério vigente, o local
+  aproximado e os passos do *Contexto técnico*;
+- `pr`: sob *Evidence*, a prova que um critério pede na PR vai no corpo, sob o id do critério.
+
+O que o projeto decide diferente (teto, superfícies, quem decide) fica no `AGENTS.md`, em
+*Regras deste projeto*, e vale sobre o remendo. Cada remendo se prende a um trecho do upstream; se o
+trecho sumir ou se repetir numa versão nova do Matt, a instalação falha com a âncora na mensagem:
+é defeito do Stack-Labs, mostre ao humano e pare.
+
 O instalador é idempotente e só instala da fonte oficial: as variáveis de fonte local e voltar de
 versão são do humano, e o `guarda-bash` as barra.
 

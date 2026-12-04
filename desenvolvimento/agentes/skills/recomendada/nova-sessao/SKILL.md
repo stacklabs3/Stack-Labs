@@ -52,7 +52,10 @@ Regras da mensagem:
 - Se o contexto for grande demais para caber numa mensagem, destile antes um doc de handoff
   no repo e faça a mensagem apontar para ele
 - Skills entram como invocações `/nome` logo na primeira linha, para a sessão nova
-  carregá-las antes de trabalhar
+  carregá-las antes de trabalhar. Leia o frontmatter de cada skill selecionada: a que traz
+  `disable-model-invocation: true` (ex.: `/triage`) é **só do usuário** e o agente não a
+  carrega. Ela abre a mensagem sozinha, como primeiro token (`/triage` e o resto da mensagem
+  vira o argumento dela), e as demais seguem no "Invoque as skills" da linha seguinte
 - A mensagem é uma foto com data, e pode ser colada horas ou dias depois, quando outra
   sessão já fez o trabalho. Por isso ela sempre abre com um **Pré-voo**: a data e a hora
   em que foi gerada, as premissas que tornam a tarefa necessária (ex.: "a #467 está aberta
@@ -72,6 +75,7 @@ Regras da mensagem:
 Template (adapte; corte seções que não se aplicam):
 
 ```
+[/skill-so-do-usuario — só quando houver; senão, a mensagem abre na linha abaixo]
 Invoque as skills /skill-a e /skill-b e execute a tarefa abaixo. O planejamento já foi
 feito e validado — não re-planejar, não reabrir decisões.
 

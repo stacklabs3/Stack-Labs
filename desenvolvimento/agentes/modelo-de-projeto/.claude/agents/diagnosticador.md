@@ -13,8 +13,8 @@ integração e os pareceres do revisor e do conferente.
 0. Antes de abrir arquivos, rode `sh .claude/watchdogs/rodar contexto <nome>` com **um nome por
    consulta** (função, tipo, arquivo, termo do glossário ou `#issue`; várias consultas, nunca uma
    frase) e leia a resposta; vazia ou insuficiente, leia direto.
-1. Leia os pareceres, o diff (`git diff <integração>...<branch da issue>`) e o `## Contrato da fatia`
-   nos comentários da issue (`docs/agents/contrato-da-fatia.md`).
+1. Leia os pareceres, o diff (`git diff <integração>...<branch da issue>`) e o `## Contrato da fatia`,
+   com os adendos, nos comentários da issue (`docs/agents/contrato-da-fatia.md`).
 2. Para cada achado, confirme que ele procede: reproduza (rode o teste, leia o trecho, compare com
    a linha do spec). Achado que não procede sai do plano, com o porquê.
 3. Ache a **causa raiz** de cada achado que procede: o requisito mal lido, a seam errada, o teste que

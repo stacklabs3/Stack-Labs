@@ -53,8 +53,23 @@ dos 22.
 | `mensagem-de-commit` | `padrao` (regex), `base` | Título dos commits desde a base (padrão: a branch padrão do `origin`, `origin/HEAD`; sem ela, `origin/main`) |
 | `ast-grep` | `regras` (arquivo ou lista), `alvos`, `binario` | Padrões de código (TypeScript, JavaScript, Python, Go, Java, Rust, Dart e outras) |
 | `comando` | `executar` (aceita `{arquivos}`), `antes` (opcional, idem) | Qualquer ferramenta: saída diferente de 0 é violação. Com `antes`, ele roda primeiro; se falhar, a violação começa por `linha de base falhou`, com a saída dele, e o `executar` nem roda |
-| `revisor` | | Nada: marca a regra como julgamento do revisor, que dá o veredito dela em todo parecer |
+| `revisor` | `evidencia` (opcional, padrão `linha`) | Nada: marca a regra como julgamento do revisor, que dá o veredito dela em todo parecer, com a prova do tipo de `evidencia` (abaixo) |
 | `revisao-por-modelo` | `consultivo` (obrigatório, `true`), `modelo` (padrão `claude-haiku-5-5`), `testes`, `declaracao`, `riscos`, `ignorar`, `tetoUsd` (padrão 0.05), `limiteSegundos` (padrão 120) | Nada no validador. O `ci` pergunta ao modelo, teste a teste, se cada teste alterado desde a base exercita o risco que cita, e lista os suspeitos com o motivo. Consultiva, fora da `cobertura` e não substitui o `teste-cobre-risco` (ADR 0015) |
+
+**A prova de uma regra `revisor`.** O campo `evidencia` diz que prova o parecer dá para a regra; o
+validador o ignora, e quem o lê é o `conferir-regras-do-parecer.py` do `/orquestrar-issues`, que
+imprime a lista para o implementador e o revisor e confere o parecer. Os tipos: `linha` (`em
+<arquivo:linha>`), `linha_ou_ausencia` (a linha, ou a ausência de chamada que falha: regra de erro),
+`commit` (um commit da branch: regra de commit separado), `busca` (os termos e o achado: regra de
+duplicação), `ausencia` (o que se olhou e não há), `arquivo` (arquivo ou módulo, sem linha: regra de
+módulo) e `execucao` (o teste ou o comando e o resultado). Um `em <arquivo:linha>` que exista na
+branch vale para todas. Regra sem o campo pede linha, e a que não se prova por linha força o revisor a
+inventar uma:
+
+```json
+{ "id": "R7", "principio": "E7", "texto": "A mesma regra em dois lugares se extrai na hora",
+  "verificacao": { "tipo": "revisor", "evidencia": "busca" } }
+```
 
 **`revisao-por-modelo` é opcional.** Para ligá-la, acrescente ao `.json` uma regra do P5 que a tabela
 não precisa citar:

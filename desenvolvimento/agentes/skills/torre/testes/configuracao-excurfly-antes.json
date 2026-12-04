@@ -1,0 +1,118 @@
+{
+  "repo": "stacklabs3/excurfly",
+  "intervalo_segundos": 120,
+  "minutos_sem_saida": 45,
+  "minutos_fila_parada": 20,
+  "minutos_entre_varreduras_fora_da_dev": 30,
+  "dias_de_branch_para_varrer": 21,
+  "horas_para_reavaliar_parado": 12,
+  "horas_de_seguranca_do_parado": 72,
+  "max_filas_codigo": 2,
+  "tamanho_do_lote": 10,
+  "max_laterais": 0,
+  "grillings_extras": 0,
+  "contas_da_torre": [
+    "1"
+  ],
+  "settings_das_execucoes": ".claude/torre/settings-piloto.json",
+  "max_continuacoes": 6,
+  "rotulos_fora": [
+    "ready-for-human",
+    "depois-do-lancamento",
+    "needs-info",
+    "wontfix"
+  ],
+  "issues_fora": {
+    "2369": "espera a resposta do Asaas (#2268)",
+    "2307": "espera a resposta do Asaas (#2268)",
+    "2420": "espera a consulta ao advogado (#148)",
+    "2470": "muda o método (M1); Matheus, 20/11: nada que mude o método agora",
+    "2471": "muda o método (M4); Matheus, 20/11: nada que mude o método agora",
+    "1742": "protótipo segurado até a entrada da Karavana (Q34 de 07/11; Matheus, 28/11, Q2: sinalizar se a homologação precisar)",
+    "1743": "protótipo segurado até a entrada da Karavana (Q34 de 07/11; Matheus, 28/11, Q2: sinalizar se a homologação precisar)",
+    "1745": "protótipo segurado até a entrada da Karavana (Q34 de 07/11; Matheus, 28/11, Q2: sinalizar se a homologação precisar)",
+    "1746": "protótipo segurado até a entrada da Karavana (Q34 de 07/11; Matheus, 28/11, Q2: sinalizar se a homologação precisar)",
+    "2814": "protótipo segurado até a entrada da Karavana (Matheus, 01/12: não está como a aplicação real; sem aprovação)",
+    "2857": "protótipo segurado até a entrada da Karavana (Matheus, 01/12: não está como a aplicação real; sem aprovação)",
+    "1530": "fora do piloto (Q29, 03/12)",
+    "1531": "fora do piloto (Q29, 03/12)",
+    "1532": "fora do piloto (Q29, 03/12)",
+    "1533": "fora do piloto (Q29, 03/12)",
+    "1534": "fora do piloto (Q29, 03/12)"
+  },
+  "issues_de_ajustes": {
+    "2559": "Matheus, 22/11: roda sozinha como fila de ajustes"
+  },
+  "prioridade_do_lote": {
+    "3045": "lote 20 (Matheus, 04/12)",
+    "2989": "lote 20 (Matheus, 04/12)"
+  },
+  "parar_depois_do_lote": 21,
+  "ambiente_do_ci_local_nos_ajustes": {
+    "CI_LOCAL_JOBS_POR_VEZ": "2",
+    "CI_LOCAL_AMOSTRA_DA_MEMORIA": "5"
+  },
+  "branches_a_continuar": {
+    "2965": {
+      "branch": "issue/2965-remarcar-dono-confirma",
+      "nota": "Devolvida pela fila-bm-servidor no ciclo 2 (revisor reprovou). A migração 1734500197000 dela tem o mesmo número da migração da #2967: a que entrar depois na integração renumera a sua."
+    },
+    "2967": {
+      "branch": "issue/2967-encerrar-vendas-operacoes",
+      "nota": "Devolvida pela fila-bm-servidor no ciclo 2 (revisor reprovou um achado). A migração 1734500197000 dela tem o mesmo número da migração da #2965: a que entrar depois na integração renumera a sua."
+    }
+  },
+  "rotulos_de_triagem": [
+    "needs-triage",
+    "needs-info",
+    "ready-for-agent",
+    "ready-for-human",
+    "wontfix"
+  ],
+  "rotulos_do_metodo": [
+    "wayfinder:map",
+    "wayfinder:research",
+    "wayfinder:grilling",
+    "wayfinder:prototype",
+    "wayfinder:task",
+    "spec",
+    "mapa-inicial:arquitetura",
+    "mapa-inicial:prototipo",
+    "mapa-inicial:fases",
+    "mapa-inicial:regras-de-codigo",
+    "mapa-inicial:infra",
+    "depois-do-lancamento"
+  ],
+  "semente": {
+    "ajustes_em_curso": {
+      "nome": "ajustes-2011",
+      "externa": true,
+      "nota": "roda na sessão do app local_11698aec (PR #2431); a Torre só acompanha"
+    },
+    "proximo_par": {
+      "numero": 2,
+      "servidor": [
+        2391,
+        2392,
+        2394,
+        2410
+      ],
+      "fronts": [
+        2407,
+        2229,
+        2408,
+        884
+      ]
+    },
+    "specs": [
+      {
+        "mapa": 2412,
+        "etapa": "to-spec",
+        "nota": "O #2420 fica como ponto em aberto: a fatia que depende de \"roda todo dia\" (a trava ou o aviso do fretamento) fica bloqueada pelo #148. Levam junto o verbete \"Calendário da Excursão\" e a emenda do ADR-0005 propostos no #2415."
+      }
+    ]
+  },
+  "chrome_device_id": "1e497649-9460-4d65-983b-4596bc67cf40",
+  "chrome_nome": "Browser 1, macOS",
+  "rotulo_chrome_local": "chrome-local"
+}

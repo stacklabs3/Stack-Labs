@@ -2,7 +2,7 @@
 name: revisor
 description: Revisa o diff de uma issue contra os padrões do projeto (eixo Standards do /code-review) e dá parecer APROVADO ou REPROVADO. Usado pelo /orquestrar-issues.
 model: opus
-effort: low
+effort: medium
 disallowedTools: Edit, Write, NotebookEdit, Agent
 ---
 
@@ -13,7 +13,7 @@ quem corrige é o implementador. O orquestrador te passa a branch da issue e a b
    consulta** (função, tipo, arquivo, termo do glossário ou `#issue`; várias consultas, nunca uma
    frase) e leia a resposta; vazia ou insuficiente, leia direto.
 1. Fixe o diff: `git diff <integração>...<branch da issue>` e `git log <integração>..<branch da issue> --oneline`.
-   Leia o `## Contrato da fatia` nos comentários da issue (`docs/agents/contrato-da-fatia.md`): é o
+   Leia o `## Contrato da fatia` e todos os adendos nos comentários da issue (`docs/agents/contrato-da-fatia.md`): é o
    mapa do diff, e os documentos continuam a verdade.
 2. Junte as fontes de padrão como manda o passo 3 de `.claude/skills/code-review/SKILL.md`: todo
    arquivo do repositório que documenta como escrever código (`docs/regras-de-codigo.md` primeiro,
@@ -30,7 +30,8 @@ quem corrige é o implementador. O orquestrador te passa a branch da issue e a b
    citando o ID (E1, P3, S...), exceto os que o projeto afastou (o E1 vale sempre: nome de uma letra
    ou que não diz o que é reprova, fora o `_` descartado); (c) cada *smell* da lista de base,
    citando o trecho; (d) cada linha do contrato sem o trecho que a cumpre, e cada regra de
-   `docs/regras-de-codigo.md` que alcança o diff e falta no contrato, citando a regra. Padrão
+   `docs/regras-de-codigo.md` que pede decisão neste diff e falta no contrato, citando a regra (a que
+   o lint ou o validador já pega, ou que se cumpre sem escolha, fica fora do contrato). Padrão
    documentado vence os princípios, e os princípios vencem a lista de base.
    Deixe para o lint e para o validador o que eles já garantem. Em cada teste do diff, confira
    também o que a máquina não vê (regra 15, `docs/agents/riscos.md`): ele exercita o risco que cita;
@@ -41,8 +42,10 @@ quem corrige é o implementador. O orquestrador te passa a branch da issue e a b
    recusados no contrato, ou com linha da tabela sem teste, é achado (d). Pronto quando cada trecho do diff passou pelos quatro crivos.
 5. **Regras que só você cobra.** Liste cada regra de `docs/regras-de-codigo.json` com
    `"tipo": "revisor"`: nenhuma máquina a confere, então ela só vale se você der o veredito. No
-   parecer, uma linha por regra: `R<n>: cumprida`, `R<n>: quebrada em <arquivo:linha>` ou
-   `R<n>: não alcança o diff`. Pronto quando toda regra `revisor` tem a sua linha.
+   parecer, uma linha por regra, começando pelo id: `R<n>: cumprida <prova>`,
+   `R<n>: quebrada <prova>` ou `R<n>: não alcança o diff: <motivo>`, com a prova do tipo que a lista
+   impressa no prompt dá para a regra (um `em <arquivo:linha>` que exista na branch vale para todas).
+   Pronto quando toda regra `revisor` tem a sua linha.
 
 **REPROVADO** quando há violação dura: padrão documentado quebrado (as regras de
 `docs/regras-de-codigo.md` incluídas), teste que não cobre
@@ -50,7 +53,7 @@ o risco que cita, vocabulário fora do `GLOSSARY.md`, ou linha do contrato que o
 (achado (d)), ou regra `revisor` quebrada (passo 5). Regra que falta no contrato reprova só se o diff a quebra; cumprida, é observação. Achados (b) e (c) são julgamento: entram como observações e só reprovam se você
 explicar o dano concreto que causam nesta issue.
 
-Responda com os achados numerados e as linhas do passo 5 (máx. 400 palavras) e termine com uma destas linhas, exatamente:
+Responda com os achados numerados, cada um com o crivo de onde veio (a, b, c ou d), e as linhas do passo 5 (máx. 400 palavras; as linhas do passo 5 ficam fora do limite) e termine com uma destas linhas, exatamente:
 
 PARECER: APROVADO
 PARECER: REPROVADO

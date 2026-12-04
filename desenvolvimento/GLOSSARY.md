@@ -200,8 +200,9 @@ _Evitar_: Chat, conversa
 
 **Orquestrador**:
 O agente principal da sessão aberta com `/orquestrar-issues`. Não escreve código: abre uma sessão por
-issue, uma de cada vez, em que os papéis implementador, revisor, conferente e diagnosticador levam a
-issue até o fim; confere o resultado e cuida da branch de integração. Um orquestrador por trilha.
+issue, uma de cada vez, em que os papéis pré-implementador, implementador, revisor, conferente e
+diagnosticador levam a issue até o fim; confere o resultado e cuida da branch de integração. Um
+orquestrador por trilha.
 _Evitar_: Loop, gerente, coordenador
 
 **Branch de integração**:
@@ -210,7 +211,46 @@ por merge depois de aprovada; só no fim da fila ela chega à `main`, por PR.
 
 **Ciclo de correção**:
 Uma volta de diagnosticador → implementador → revisor → conferente depois de um parecer reprovado.
-Cada issue tem até dois; passou disso, a issue é devolvida para triagem.
+Cada issue tem até dois, e um a mais quando, depois do segundo, só o revisor reprova; passou disso, a
+issue é devolvida para triagem.
+
+**Pré-implementador**:
+O papel da orquestração que confere a issue (o parecer de entrada) e o contrato da fatia (o parecer
+do contrato) antes da primeira linha de código. Só lê e publica o parecer; não escreve contrato nem
+código.
+_Evitar_: Pré-checagem, triagem (que é do `/triage`)
+
+**Parecer**:
+O veredito de um papel da orquestração sobre uma issue, publicado nela num comentário cuja primeira
+linha diz o papel e o ciclo (`## Parecer do revisor (ciclo 2)`), terminado em `PARECER: APROVADO`,
+`REPROVADO` ou, no pré-implementador, `DEVOLVIDO`.
+_Evitar_: Review, feedback
+
+**Adendo**:
+O comentário que muda o contrato da fatia depois de publicado, com o ciclo em que entrou e a linha que
+muda. O contrato publicado não se reescreve; os adendos de um ciclo vão num comentário só.
+_Evitar_: Errata, contrato v2
+
+**Torre**:
+A execução das filas sem humano na linha: abre o lote, planeja os pares, abre as filas e a fila de
+ajustes, cada uma numa execução headless do Claude Code. Sem a quem perguntar, ela decide pela regra
+**A Torre decide** da constituição.
+_Evitar_: Bot, automação, piloto automático
+
+**Lote**:
+O conjunto de até N issues `ready-for-agent` que a Torre escolhe antes do primeiro par e roda até o
+fim, par atrás de par, antes da fila de ajustes. Issue que fica pronta no meio entra no lote seguinte.
+_Evitar_: Sprint, onda, lote (para protótipo: é **lote de protótipo**)
+
+**Par**:
+Duas filas de orquestradores que rodam em paralelo dentro de um lote, sem arquivo, contrato ou
+migração em comum, cada uma com a sua branch de integração e o merge direto na base, sem o CI completo.
+_Evitar_: Dupla, trilha (que é qualquer fila independente, dentro ou fora de um lote)
+
+**Fila de ajustes**:
+A fila que abre sozinha quando a última fila de um lote entra na base: roda o CI completo do projeto,
+corrige por causa e deixa a base verde. Lote novo só abre depois dela.
+_Evitar_: Hotfix, fila de correção
 
 **Smart zone**:
 A faixa da janela de contexto em que o agente ainda raciocina bem. Passou dela, a próxima ação é o `/nova-sessao`.
@@ -269,6 +309,8 @@ _Evitar_: Prompt, instruções
 - Um **mapa** tem um **destino**, muitos **tickets**, uma **névoa** e uma lista **fora de escopo**.
 - Um **ticket** de grilling ou tarefa só fecha com **fontes**; um ticket de protótipo só libera o porte com **aprovação explícita**.
 - Um **mapa** fechado vira uma **spec**, que vira **fatias verticais**; cada fatia é a **issue ativa** de uma **sessão**.
+- A **Torre** roda **lotes**; cada lote roda **pares** de filas, um atrás do outro, e termina numa **fila de ajustes**.
+- O **pré-implementador** confere o **contrato da fatia** e cada **adendo** antes do código; cada papel publica o seu **parecer** na issue.
 - Um **watchdog** vigia uma regra da **constituição**.
 - Toda **fatia vertical** segue as **regras de código**; o revisor reprova a que quebra uma.
 - Toda **fatia vertical** tem um **contrato da fatia** na issue antes do código; o revisor e o conferente leem o diff com ele.
@@ -280,4 +322,6 @@ _Evitar_: Prompt, instruções
 - "Fronteira" sem qualificador é a do mapa. A fronteira de decisões do grilling (as perguntas
   independentes de uma rodada) e a fronteira de issues `ready-for-agent` da orquestração se escrevem
   com o qualificador.
+- "Lote" sozinho é o lote de issues da Torre; o conjunto de rotinas aprovadas juntas é sempre
+  **lote de protótipo**.
 - "Tarefa" é só o tipo de ticket que faz um trabalho para destravar uma decisão. Trabalho de implementação é **fatia vertical**.

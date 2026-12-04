@@ -4,7 +4,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 ## Conventions
 
-- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
+- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies. **Search first:** before every `gh issue create`, run `gh issue list --state all --search "<main term of the title> created:>=<today>"` and the same search without the date; when the same issue, or nearly the same, exists, use it and say so instead of creating another. Sessions running in parallel created the same issue twice (stacklabs3/excurfly#2471). Sibling slices of one `/to-tickets` run are not duplicates.
 - **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
