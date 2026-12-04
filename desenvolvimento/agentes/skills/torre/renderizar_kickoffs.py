@@ -28,10 +28,10 @@ especificacao.loader.exec_module(torre)
 # Os textos de todo kickoff e os de cada tipo.
 EM_TODOS = ["## Decisões conferidas", "## Lentes"]
 POR_TIPO: Dict[str, List[str]] = {
-    "fila": ["pela regra do passo 3"],
+    "fila": ["pré-implementador", "pela regra do passo 3"],
     "triagem": ["Slices of this repo"],
     "to-tickets": ["cobertura"],
-    "retomada": ["## Retomada", "pela regra do passo 3"],
+    "retomada": ["## Retomada", "pré-implementador", "pela regra do passo 3"],
 }
 PROIBIDOS_POR_TIPO: Dict[str, List[str]] = {
     "fila": ["dois ciclos de correção"],

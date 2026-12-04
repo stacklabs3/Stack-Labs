@@ -11,6 +11,29 @@ Cada versão do método StackLabs, a mais nova primeiro. A versão vive em [VERS
 
 Toda PR que muda `desenvolvimento/agentes/` sobe a versão e acrescenta a entrada aqui.
 
+## 6.1.0 (2026-12-04)
+
+Junta a 5.0.2, que ficou atrás da 6.0.0 sem sair, aos acertos que a validação da 6.0.0 contra o
+Excurfly achou.
+
+- **Skills encobertas, mesma regra nos dois lados** (era a 5.0.2, PR 80;
+  [ADR 0028](adr/0028-skills-do-projeto-vencem-as-pessoais.md)): o watchdog e o instalador listam as
+  skills do mesmo jeito. Uma skill do projeto que é link para uma pasta conta nos dois, e o
+  `--mover-homonimas` a enxerga; dentro da skill, link não é seguido: compara-se o alvo dele. Pasta
+  pessoal ilegível não derruba a instalação: a skill entra no relatório como `HOMÔNIMA`. O backup do
+  `--mover-homonimas` fica ao lado da pasta real das skills pessoais, e a skill que não move vira
+  `NÃO MOVIDA`. O watchdog compara só a skill chamada, e a mensagem diz como instalar ou atualizar a
+  skill de máquina `setup-stacklabs`.
+- **Lentes de *A Torre decide*:** `orquestracao.md` pede a `cpo-advisor` só quando a pergunta é de
+  produto e ela ajuda, como o kickoff da Torre já dizia; a 6.0.0 a pedia sempre.
+- **Claim sozinho:** `issue-tracker.md` diz que o `gh issue edit <n> --add-assignee @me` roda num
+  comando só seu, porque o watchdog lê o responsável antes de o comando rodar e nega a cadeia com
+  `&&` ou `;`.
+- **Torre:** o `renderizar_kickoffs.py` volta a conferir que o kickoff de fila e o de retomada citam o
+  pré-implementador.
+
+**O que o projeto faz à mão na atualização:** nada além do que a 6.0.0 pede.
+
 ## 6.0.0 (2026-12-04)
 
 Vindo do Excurfly, que roda assim desde o piloto conjunto de 02/12/2026 (lotes 18 a 20). Entra antes
