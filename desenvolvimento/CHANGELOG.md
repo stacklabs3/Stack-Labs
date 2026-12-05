@@ -11,6 +11,22 @@ Cada versão do método StackLabs, a mais nova primeiro. A versão vive em [VERS
 
 Toda PR que muda `desenvolvimento/agentes/` sobe a versão e acrescenta a entrada aqui.
 
+## 6.2.0 (2026-12-05)
+
+Vindo do Excurfly, onde código editado pelo Bash com o caminho numa variável passou sem vigia
+(#3045, #2948; decisão Q77 do lote 21).
+
+- **`vigia-codigo` e `vigia-teste` também pelo git**
+  ([ADR 0030](adr/0030-vigias-do-bash-tambem-pelo-git.md)): o `guarda-bash` marca o início de cada
+  comando, e os dois vigias conferem, além dos alvos lidos do texto, os arquivos que o git vê mudados
+  e que foram gravados durante o comando. Passam a voltar na hora o `for a in …; do cat > $a/src/x.ts`,
+  o `open(f'{a}/src/x.ts', 'w')` do `python` e o `sed -i "$f"`. Fora: caminho livre sem issue, comando
+  que muda mais de 30 arquivos e chamada sem `tool_use_id`. Custo medido no Excurfly: cerca de 0,17 s
+  por comando, só em projeto com `docs/regras-de-codigo.json`. Falso positivo possível: outro
+  processo gravando código no mesmo checkout enquanto o comando roda.
+
+**O que o projeto faz à mão na atualização:** nada.
+
 ## 6.1.1 (2026-12-04)
 
 Dois defeitos do `pre-push` achados no Excurfly logo depois da 6.1.0.

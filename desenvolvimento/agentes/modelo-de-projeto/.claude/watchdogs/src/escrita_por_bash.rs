@@ -1,7 +1,8 @@
 // O que um comando do Bash grava (ADR 0027 do método). O guarda-bash decide pelo alvo da escrita, não
 // por um caminho citado em qualquer lugar do comando: `rodar ci > "$TMPDIR/log"` lê os watchdogs e grava
 // no $TMPDIR, e um heredoc que só cita `.claude/agents` no texto não grava lá. O vigia-codigo e o
-// vigia-teste usam os mesmos alvos para conferir o código editado por `sed -i`, heredoc ou `python`.
+// vigia-teste usam os mesmos alvos para conferir o código editado por `sed -i`, heredoc ou `python`, somados
+// aos arquivos que o git viu mudar durante o comando (`mudancas_do_bash.rs`, ADR 0030).
 //
 // É uma leitura de shell de propósito pequena: aspas, escapes, redirecionamentos, heredocs, `$(...)`,
 // `sh -c` e os verbos que gravam. O que não dá para saber (o alvo do `xargs rm`, o caminho montado
@@ -83,6 +84,12 @@ pub fn arquivos_gravados_pela_ferramenta(entrada_hook: &serde_json::Value, diret
             continue;
         };
         if !relativo.is_empty() && diretorio_projeto.join(&relativo).is_file() && !arquivos.contains(&relativo) {
+            arquivos.push(relativo);
+        }
+    }
+    // O que o texto não mostra (caminho montado numa variável) o git mostra (ADR 0030).
+    for relativo in crate::mudancas_do_bash::arquivos_mudados_pelo_comando(entrada_hook, diretorio_projeto) {
+        if !arquivos.contains(&relativo) {
             arquivos.push(relativo);
         }
     }

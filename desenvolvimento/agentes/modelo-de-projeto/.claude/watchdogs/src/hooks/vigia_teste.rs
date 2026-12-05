@@ -17,17 +17,18 @@ pub fn rodar() -> i32 {
         return 0;
     }
     let diretorio_projeto = diretorio_do_projeto(&entrada_hook);
-    // Edição pelo Bash (`sed -i`, heredoc, `python`) passa pela mesma conferência (ADR 0027).
-    let arquivos_gravados = arquivos_gravados_pela_ferramenta(&entrada_hook, &diretorio_projeto);
-    if arquivos_gravados.is_empty() {
-        return 0;
-    }
     let Ok(texto_config) = fs::read_to_string(diretorio_projeto.join("docs").join("regras-de-codigo.json")) else {
         return 0;
     };
     let Ok(config) = serde_json::from_str::<Value>(&texto_config) else {
         return 0;
     };
+    // Edição pelo Bash passa pela mesma conferência: os alvos do texto (ADR 0027) e o que o git viu mudar
+    // durante o comando (ADR 0030). Sem regras decididas, nem pergunta ao git.
+    let arquivos_gravados = arquivos_gravados_pela_ferramenta(&entrada_hook, &diretorio_projeto);
+    if arquivos_gravados.is_empty() {
+        return 0;
+    }
     let mut motivos: Vec<String> = Vec::new();
     for caminho_relativo in &arquivos_gravados {
         let violacoes = validador::conferir_arquivo_editado(&diretorio_projeto, &config, caminho_relativo);
