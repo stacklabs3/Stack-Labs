@@ -362,6 +362,49 @@ fn pre_push_roda_o_ci_sem_a_revisao_por_modelo() {
     assert_eq!(projeto.chamadas_ao_claude(), 0, "{saida}");
 }
 
+// O teste sem RK que reprova o R1, deixado na pasta sem commit, como um rascunho.
+const RASCUNHO_SEM_RISCO: &str = "#[test]\nfn soma() {\n    assert_eq!(somar(1, 2), 3);\n}\n";
+
+// Risco: apagar uma branch remota fica barrado pelo CI de um conteúdo que nem sobe.
+#[test]
+fn pre_push_que_so_apaga_branch_nao_roda_o_ci() {
+    let projeto = Projeto::novo(regras_com_revisao());
+    projeto.git(&["update-ref", "refs/remotes/origin/main", "main"]);
+    projeto.escrever("tests/rascunho.rs", RASCUNHO_SEM_RISCO);
+    let apaga_a_branch = format!("(delete) {} refs/heads/chore/velha {}\n", "0".repeat(40), sha(&projeto, "HEAD"));
+
+    let (codigo, saida) = projeto.rodar(&["pre-push", "origin"], &apaga_a_branch, true);
+    assert_eq!(codigo, 0, "{saida}");
+    assert!(saida.contains("só apaga") && !saida.contains("[ci]"), "{saida}");
+
+    let apaga_a_main = format!("(delete) {} refs/heads/main {}\n", "0".repeat(40), sha(&projeto, "HEAD"));
+    let (codigo, saida) = projeto.rodar(&["pre-push", "origin"], &apaga_a_main, true);
+    assert_eq!(codigo, 1, "apagar a main segue barrado: {saida}");
+    assert!(saida.contains("push direto para \"main\""), "{saida}");
+}
+
+// Risco: um arquivo sem commit na pasta, que não sobe, barra o push de quem não o escreveu.
+#[test]
+fn pre_push_confere_so_o_que_foi_commitado() {
+    let projeto = Projeto::novo(regras_com_revisao());
+    projeto.git(&["update-ref", "refs/remotes/origin/main", "main"]);
+    projeto.escrever("tests/rascunho.rs", RASCUNHO_SEM_RISCO);
+
+    let (codigo, saida) = pre_push(&projeto);
+    assert_eq!(codigo, 0, "o rascunho não sobe: {saida}");
+    assert!(saida.contains("CI: APROVADO") && !saida.contains("tests/rascunho.rs"), "{saida}");
+
+    let (codigo, saida) = projeto.rodar(&["ci", "--base", "origin/main", "--sem-revisao"], "", true);
+    assert_eq!(codigo, 1, "o ci da sessão segue lendo o que ainda não tem commit: {saida}");
+    assert!(saida.contains("tests/rascunho.rs:1  o teste não cita o risco"), "{saida}");
+
+    projeto.git(&["add", "-A"]);
+    projeto.git(&["commit", "-q", "-m", "rascunho"]);
+    let (codigo, saida) = pre_push(&projeto);
+    assert_eq!(codigo, 1, "commitado, sobe e é conferido: {saida}");
+    assert!(saida.contains("tests/rascunho.rs:1  o teste não cita o risco"), "{saida}");
+}
+
 // Risco: um CI reprovado fica gravado como aprovado e o push seguinte passa sem conferir.
 #[test]
 fn ci_reprovado_nao_vira_aprovacao_guardada() {

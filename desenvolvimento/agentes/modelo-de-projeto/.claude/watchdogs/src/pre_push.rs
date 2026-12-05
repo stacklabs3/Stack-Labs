@@ -1,7 +1,8 @@
 // Git pre-push: a main só recebe merge de PR no GitHub, nunca push direto. Depois, o CI local
 // (ci.rs) contra a branch padrão do remoto (<remoto>/HEAD; sem ela, <remoto>/main): lint, typecheck ou validador vermelho barram o push; na etapa de
 // observação, só avisam. O CI roda como comando pesado (trava.rs), sem a revisão por modelo, e não
-// roda quando o mesmo conteúdo já foi aprovado contra a mesma base.
+// roda quando o mesmo conteúdo já foi aprovado contra a mesma base. Confere só o que sobe: os
+// arquivos dos commits, nunca o que está na pasta sem commit; o push que só apaga branch não roda o CI.
 // Ativação (uma vez por clone): git config core.hooksPath .claude/githooks
 // Escape humano para emergências: STACKLABS_PERMITIR_PUSH_MAIN=1 git push ...
 
@@ -45,6 +46,20 @@ pub fn rodar(argumentos: &[String]) -> i32 {
             return 1;
         }
     }
+    // Apagar uma branch remota manda o sha local todo em zeros: nenhum conteúdo sobe.
+    let mut linhas_com_conteudo = linhas_do_push.lines().filter(|linha| !linha.is_empty()).peekable();
+    let ha_linhas = linhas_com_conteudo.peek().is_some();
+    let so_apaga = ha_linhas
+        && linhas_com_conteudo.all(|linha| {
+            linha
+                .split(' ')
+                .nth(1)
+                .is_some_and(|sha| !sha.is_empty() && sha.chars().all(|letra| letra == '0'))
+        });
+    if so_apaga {
+        eprintln!("[pre-push] este push só apaga branch no remoto: nada sobe, nada a conferir.");
+        return 0;
+    }
     let base = base_do_remoto(&raiz, nome_do_remoto);
     // O cache vale para o conteúdo do HEAD: só quando tudo o que sobe é exatamente o HEAD.
     let shas_enviados: Vec<&str> = linhas_do_push
@@ -62,7 +77,7 @@ pub fn rodar(argumentos: &[String]) -> i32 {
         );
         return 0;
     }
-    let argumentos_do_ci = ["--base".to_string(), base.clone(), "--sem-revisao".to_string()];
+    let argumentos_do_ci = ["--base".to_string(), base.clone(), "--sem-revisao".to_string(), "--so-commitado".to_string()];
     if ci::rodar_como_pesado(&raiz, &argumentos_do_ci, crate::trava::Saida::NoErro) == 0 {
         return 0;
     }

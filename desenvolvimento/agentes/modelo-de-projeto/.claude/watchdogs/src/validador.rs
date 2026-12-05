@@ -174,15 +174,21 @@ fn listar_arquivos_do_repositorio(raiz: &Path) -> Result<Vec<String>, ErroDeConf
     }
 }
 
-// Arquivos criados ou mudados desde a base, commitados ou não. None quando a base não existe.
-pub fn arquivos_alterados_desde(raiz: &Path, base: &str) -> Option<Vec<String>> {
+// Arquivos criados ou mudados desde a base, commitados ou não; com `so_commitado`, só os dos commits
+// (o pre-push: o que não tem commit não sobe). None quando a base não existe.
+pub fn arquivos_alterados_desde(raiz: &Path, base: &str, so_commitado: bool) -> Option<Vec<String>> {
     git(raiz, &["rev-parse", "--verify", "--quiet", base])?;
     let intervalo = format!("{base}...HEAD");
-    let listas = [
-        git(raiz, &["diff", "--name-only", "--diff-filter=ACMR", &intervalo]).unwrap_or_default(),
-        git(raiz, &["diff", "--name-only", "--diff-filter=ACMR", "HEAD"]).unwrap_or_default(),
-        git(raiz, &["ls-files", "--others", "--exclude-standard"]).unwrap_or_default(),
-    ];
+    let dos_commits = git(raiz, &["diff", "--name-only", "--diff-filter=ACMR", &intervalo]).unwrap_or_default();
+    let listas = if so_commitado {
+        vec![dos_commits]
+    } else {
+        vec![
+            dos_commits,
+            git(raiz, &["diff", "--name-only", "--diff-filter=ACMR", "HEAD"]).unwrap_or_default(),
+            git(raiz, &["ls-files", "--others", "--exclude-standard"]).unwrap_or_default(),
+        ]
+    };
     let mut vistos = HashSet::new();
     Some(
         linhas_existentes(raiz, &listas.join("\n"))
@@ -1376,6 +1382,8 @@ pub struct Opcoes<'a> {
     pub base: Option<&'a str>,
     pub completo: bool,
     pub so_cobertura: bool,
+    // Com a base: confere só os arquivos dos commits, sem o que ainda não tem commit (o pre-push).
+    pub so_commitado: bool,
 }
 
 pub fn ler_regras(config: &Value) -> Result<Vec<Regra>, ErroDeConfiguracao> {
@@ -1451,7 +1459,7 @@ pub fn validar(raiz: &Path, config: &Value, texto_md: &str, opcoes: &Opcoes) -> 
         analysis_options_ja_mostrados: HashSet::new(),
     };
     if let (Some(base), false, false) = (opcoes.base, opcoes.completo, opcoes.so_cobertura) {
-        contexto.alterados = arquivos_alterados_desde(raiz, base);
+        contexto.alterados = arquivos_alterados_desde(raiz, base, opcoes.so_commitado);
         if contexto.alterados.is_none() {
             contexto.avisos.push(format!("a base {base} não existe; o repositório inteiro foi lido"));
         }
@@ -1689,6 +1697,7 @@ fn executar(argumentos: &[String]) -> Result<i32, ErroDeConfiguracao> {
             base: base.as_deref(),
             completo,
             so_cobertura,
+            so_commitado: false,
         },
     )?;
     if em_json {

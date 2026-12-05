@@ -96,6 +96,7 @@ fn opcoes(base: Option<&str>) -> Opcoes<'_> {
         base,
         completo: false,
         so_cobertura: false,
+        so_commitado: false,
     }
 }
 
@@ -332,6 +333,7 @@ fn modelos_de_regras_de_codigo_json_sao_validos() {
                 base: None,
                 completo: false,
                 so_cobertura: true,
+                so_commitado: false,
             },
         )
         .unwrap_or_else(|erro| panic!("{nome}: {}", erro.0));
@@ -495,7 +497,7 @@ fn incremental_le_so_o_que_mudou_desde_a_base() {
     repositorio.escrever("src/novo.ts", "// TODO sem issue, novo\n");
     repositorio.commit("feat: novo");
     repositorio.escrever("src/sem-commit.ts", "// FIXME sem issue, ainda sem commit\n");
-    let mut alterados = arquivos_alterados_desde(&repositorio.raiz, "main").unwrap();
+    let mut alterados = arquivos_alterados_desde(&repositorio.raiz, "main", false).unwrap();
     alterados.sort();
     assert_eq!(alterados, vec!["src/novo.ts", "src/sem-commit.ts"]);
     let config =
@@ -510,6 +512,7 @@ fn incremental_le_so_o_que_mudou_desde_a_base() {
                 base: Some("main"),
                 completo,
                 so_cobertura: false,
+                so_commitado: false,
             },
         )
         .unwrap();
