@@ -7,7 +7,7 @@
 // Aprovado com a árvore limpa, ele grava a aprovação pela chave do conteúdo (árvore do HEAD, commit
 // da base, regras e o hash do binário dos watchdogs); o pre-push que encontra a chave não roda de novo.
 //
-// Uso: .claude/watchdogs/rodar ci [--base <ref>] [--sem-revisao]
+// Uso: .claude/watchdogs/rodar ci [--base <ref>] [--sem-revisao] [--so-commitado]
 // (base padrão: a branch padrão do origin, origin/HEAD; sem ela, origin/main)
 // Saída: 0 aprovado, 1 violação, 2 configuração inválida. A última linha é "CI: APROVADO" ou "CI: REPROVADO".
 
@@ -30,6 +30,8 @@ pub struct OpcoesDoCi<'a> {
     pub base: &'a str,
     // A revisão por modelo é consultiva e a parte mais lenta: o pre-push a pula.
     pub revisar: bool,
+    // O pre-push confere só o que sobe: os arquivos dos commits, sem o que ainda não tem commit.
+    pub so_commitado: bool,
 }
 
 // Chave do conteúdo que o ci confere. None com a árvore suja (arquivo não commitado ou não
@@ -122,7 +124,8 @@ fn escrever_revisao(saida: &mut dyn Write, id_da_regra: &str, revisao: &Revisao)
     }
 }
 
-fn revisar_os_testes(raiz: &Path, config: &Value, base: &str, saida: &mut dyn Write) {
+fn revisar_os_testes(raiz: &Path, config: &Value, opcoes_do_ci: &OpcoesDoCi, saida: &mut dyn Write) {
+    let base = opcoes_do_ci.base;
     let regras_de_revisao: Vec<&Value> = config["regras"]
         .as_array()
         .map(|regras| {
@@ -136,7 +139,7 @@ fn revisar_os_testes(raiz: &Path, config: &Value, base: &str, saida: &mut dyn Wr
         let _ = writeln!(saida, "nenhuma regra revisao-por-modelo em {CAMINHO_CONFIG}.");
         return;
     }
-    let Some(alterados) = validador::arquivos_alterados_desde(raiz, base) else {
+    let Some(alterados) = validador::arquivos_alterados_desde(raiz, base, opcoes_do_ci.so_commitado) else {
         let _ = writeln!(saida, "⚠️  a base {base} não existe; a revisão por modelo não rodou.");
         return;
     };
@@ -166,6 +169,7 @@ pub fn executar(raiz: &Path, opcoes_do_ci: &OpcoesDoCi, saida: &mut dyn Write) -
             base: Some(base),
             completo: false,
             so_cobertura: false,
+            so_commitado: opcoes_do_ci.so_commitado,
         };
         validador::validar(raiz, &config, &texto_md, &opcoes).map(|relatorio| (config, relatorio))
     });
@@ -199,7 +203,7 @@ pub fn executar(raiz: &Path, opcoes_do_ci: &OpcoesDoCi, saida: &mut dyn Write) -
 
     let _ = writeln!(saida, "\n[ci] 3/3 revisão por modelo dos testes alterados (consultiva)");
     if opcoes_do_ci.revisar {
-        revisar_os_testes(raiz, &config, base, saida);
+        revisar_os_testes(raiz, &config, opcoes_do_ci, saida);
     } else {
         let _ = writeln!(saida, "pulada aqui; rode sh .claude/watchdogs/rodar ci para vê-la.");
     }
@@ -220,6 +224,7 @@ pub fn executar(raiz: &Path, opcoes_do_ci: &OpcoesDoCi, saida: &mut dyn Write) -
 pub fn rodar(argumentos: &[String]) -> i32 {
     let mut base_pedida: Option<String> = None;
     let mut revisar = true;
+    let mut so_commitado = false;
     let mut restantes = argumentos.iter();
     while let Some(argumento) = restantes.next() {
         match (argumento.as_str(), restantes.clone().next()) {
@@ -228,8 +233,9 @@ pub fn rodar(argumentos: &[String]) -> i32 {
                 restantes.next();
             }
             ("--sem-revisao", _) => revisar = false,
+            ("--so-commitado", _) => so_commitado = true,
             _ => {
-                eprintln!("uso: rodar ci [--base <ref>] [--sem-revisao]");
+                eprintln!("uso: rodar ci [--base <ref>] [--sem-revisao] [--so-commitado]");
                 return 2;
             }
         }
@@ -239,7 +245,15 @@ pub fn rodar(argumentos: &[String]) -> i32 {
         return rodar_como_pesado(&raiz, argumentos, trava::Saida::Herdada);
     }
     let base = base_pedida.unwrap_or_else(|| base_do_remoto(&raiz, "origin"));
-    executar(&raiz, &OpcoesDoCi { base: &base, revisar }, &mut std::io::stdout())
+    executar(
+        &raiz,
+        &OpcoesDoCi {
+            base: &base,
+            revisar,
+            so_commitado,
+        },
+        &mut std::io::stdout(),
+    )
 }
 
 // O próprio binário, de novo, como comando pesado: pega uma vaga e o limite de memória. Não pega a

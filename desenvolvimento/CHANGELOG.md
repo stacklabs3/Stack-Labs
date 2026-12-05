@@ -11,6 +11,18 @@ Cada versão do método StackLabs, a mais nova primeiro. A versão vive em [VERS
 
 Toda PR que muda `desenvolvimento/agentes/` sobe a versão e acrescenta a entrada aqui.
 
+## 6.1.1 (2026-12-04)
+
+Dois defeitos do `pre-push` achados no Excurfly logo depois da 6.1.0.
+
+- **Apagar branch não roda o CI:** o push em que toda linha manda o sha local em zeros
+  (`git push origin --delete <branch>`) sai sem o `ci`, porque nada sobe. Apagar a `main` segue
+  barrado. Antes, o CI conferia o checkout inteiro e barrava o delete pelo que estivesse na pasta.
+- **O `pre-push` confere só o que sobe:** o `ci` ganhou `--so-commitado`, que o `pre-push` passa:
+  o validador lê só os arquivos dos commits desde a base, sem o modificado sem commit e sem o não
+  rastreado. No Excurfly, um rascunho de teste em `.scratch/` sem `RK` barrava todo push do checkout
+  principal. O `ci` à mão segue lendo o que ainda não tem commit.
+
 ## 6.1.0 (2026-12-04)
 
 Junta a 5.0.2, que ficou atrás da 6.0.0 sem sair, aos acertos que a validação da 6.0.0 contra o

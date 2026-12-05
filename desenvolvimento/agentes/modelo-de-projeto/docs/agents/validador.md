@@ -9,7 +9,8 @@ sh .claude/watchdogs/rodar validar --base origin/main  # só o que mudou desde a
 sh .claude/watchdogs/rodar validar                     # o repositório inteiro (auditoria)
 sh .claude/watchdogs/rodar validar --so-cobertura      # só a tabela dos 22 contra o .json (fecha o mapa)
 sh .claude/watchdogs/rodar ci --base origin/main       # o CI local: comandos, validador e revisão por modelo
-sh .claude/watchdogs/rodar ci --sem-revisao           # o mesmo, sem a revisão por modelo (o que o pre-push roda)
+sh .claude/watchdogs/rodar ci --sem-revisao           # o mesmo, sem a revisão por modelo
+sh .claude/watchdogs/rodar ci --sem-revisao --so-commitado  # só os arquivos dos commits (o que o pre-push roda)
 ```
 
 Sai com 0 aprovado, 1 violação, 2 configuração inválida; a última linha é sempre
@@ -167,6 +168,8 @@ ou as violações listadas viraram tickets.
   base, as regras e o binário dos watchdogs (atualizar os watchdogs roda o CI de novo). O `pre-push` pula a revisão por modelo e não roda o CI
   quando acha a aprovação do mesmo conteúdo e tudo o que sobe é o HEAD: para o push sair na hora,
   rode o `ci` contra `origin/main` com a árvore limpa antes. O que o git ignora fica fora da chave.
+  O `pre-push` confere só o que sobe (`--so-commitado`): arquivo sem commit na pasta fica de fora, e o
+  push que só apaga branch no remoto não roda o CI. O `ci` à mão segue lendo o que ainda não tem commit.
 - **CI do projeto**, configurado na primeira fatia da primeira fase, junto com o lint:
   `sh .claude/watchdogs/rodar validar --base origin/${{ github.base_ref }}`, com o ast-grep instalado
   no passo anterior quando o `.json` usa `ast-grep` (`npm i -g @ast-grep/cli@0.51.0`). O SDK da
