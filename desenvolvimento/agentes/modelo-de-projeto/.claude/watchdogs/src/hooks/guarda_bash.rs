@@ -371,6 +371,8 @@ pub fn rodar() -> i32 {
         return 0;
     }
     let diretorio_projeto = diretorio_do_projeto(&entrada_hook);
+    // O início do comando, para o vigia-codigo e o vigia-teste acharem pelo git o que ele gravou (ADR 0030).
+    crate::mudancas_do_bash::marcar_inicio(&entrada_hook, &diretorio_projeto);
     let id_sessao = texto(&entrada_hook["session_id"]).to_string();
     let comando = texto(&entrada_hook["tool_input"]["command"]).to_string();
     let separador_de_trechos = regex(r"&&|\|\||;|\n");

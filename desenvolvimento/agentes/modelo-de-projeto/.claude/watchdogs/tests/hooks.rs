@@ -432,6 +432,143 @@ fn vigia_codigo_confere_tambem_o_arquivo_gravado_pelo_bash() {
     assert_eq!(bash("echo x > /tmp/fora-do-projeto.ts").1, "", "fora do projeto passa");
 }
 
+// Um comando do Bash como o Claude Code o roda: o guarda-bash antes (grava o início), o comando de
+// verdade na pasta do projeto e o vigia depois, com o mesmo id da chamada.
+fn bash_de_verdade(projeto: &Projeto, vigia: &str, id_da_chamada: &str, comando: &str) -> String {
+    // Entre uma chamada e outra o agente pensa: o que a anterior gravou fica fora da folga do relógio.
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    let entrada = json!({ "session_id": "s1", "tool_use_id": id_da_chamada, "cwd": projeto.raiz.to_string_lossy(), "tool_name": "Bash", "tool_input": { "command": comando } }).to_string();
+    let (codigo, _, erro) = projeto.rodar(&["hook", "guarda-bash"], &entrada, &[]);
+    assert_eq!(codigo, 0, "o guarda-bash deixa o comando passar: {erro}");
+    let execucao = Command::new("sh").arg("-c").arg(comando).current_dir(&projeto.raiz).output().unwrap();
+    assert!(execucao.status.success(), "o comando roda: {}", String::from_utf8_lossy(&execucao.stderr));
+    projeto.rodar(&["hook", vigia], &entrada, &[]).1
+}
+
+// O vigia depois do comando, sem a marca do guarda-bash: só o leitor do texto (ADR 0027).
+fn vigia_so_pelo_texto(projeto: &Projeto, vigia: &str, comando: &str) -> String {
+    let entrada = json!({ "session_id": "s1", "cwd": projeto.raiz.to_string_lossy(), "tool_name": "Bash", "tool_input": { "command": comando } }).to_string();
+    projeto.rodar(&["hook", vigia], &entrada, &[]).1
+}
+
+fn projeto_com_regra_de_glossario() -> Projeto {
+    let projeto = Projeto::novo("issue/7-x");
+    let escrever = |caminho: &str, conteudo: &str| {
+        let destino = projeto.raiz.join(caminho);
+        fs::create_dir_all(destino.parent().unwrap()).unwrap();
+        fs::write(destino, conteudo).unwrap();
+    };
+    escrever("GLOSSARY.md", "**Comanda**:\nO pedido da mesa.\n_Evitar_: Ticket\n");
+    escrever(
+        "docs/regras-de-codigo.json",
+        &json!({ "versao": 1, "projeto": { "codigo": ["src/**", "*/src/**", "**/src/**"] }, "regras": [
+            { "id": "R1", "principio": "E1", "texto": "Nome usa a língua do glossário", "verificacao": { "tipo": "termo-evitado" } }
+        ] })
+        .to_string(),
+    );
+    escrever("src/comanda.ts", "export const comandaAberta = 1;\n");
+    escrever("src/pedido.ts", "export const pedidoDaMesa = 1;\n");
+    projeto.git(&["add", "-A"]);
+    projeto.git(&["commit", "-q", "-m", "codigo"]);
+    projeto
+}
+
+// Risco: o agente grava código pelo Bash num caminho montado em variável e a regra quebrada só volta
+// no validador. Os comandos são os que escaparam no Excurfly (#3045 e #2948, lote 19).
+#[test]
+fn vigia_codigo_confere_pelo_git_o_que_o_texto_do_comando_nao_mostra() {
+    let projeto = projeto_com_regra_de_glossario();
+
+    let laco_com_heredoc =
+        "for a in web app; do mkdir -p $a/src/sessao; cat > $a/src/sessao/aviso-da-agencia.ts <<'EOF'\nexport const ticketDoAviso = 1;\nEOF\ndone";
+    let saida = bash_de_verdade(&projeto, "vigia-codigo", "toolu_caso1", laco_com_heredoc);
+    assert_eq!(vigia_so_pelo_texto(&projeto, "vigia-codigo", laco_com_heredoc), "", "o texto não mostra o alvo");
+    assert!(saida.contains("\"decision\":\"block\""), "{saida}");
+    assert!(
+        saida.contains("web/src/sessao/aviso-da-agencia.ts") && saida.contains("app/src/sessao/aviso-da-agencia.ts"),
+        "as duas voltas do laço, em pastas novas que o git não rastreia: {saida}"
+    );
+
+    let python_com_f_string = "python3 - <<'EOF'\nfor a in ['web', 'app']:\n    p = f'{a}/src/sessao/marcas-do-cache.ts'\n    open(p, 'w').write('export const ticketDaMarca = 1;\\n')\nEOF";
+    let saida = bash_de_verdade(&projeto, "vigia-codigo", "toolu_caso2", python_com_f_string);
+    assert_eq!(
+        vigia_so_pelo_texto(&projeto, "vigia-codigo", python_com_f_string),
+        "",
+        "o texto não mostra o alvo"
+    );
+    assert!(
+        saida.contains("web/src/sessao/marcas-do-cache.ts") && saida.contains("app/src/sessao/marcas-do-cache.ts"),
+        "{saida}"
+    );
+    assert!(
+        !saida.contains("aviso-da-agencia"),
+        "o que mudou antes do comando é de outra conferência: {saida}"
+    );
+
+    let sed_e_python_em_variavel = "f=src/comanda.ts; sed -i.bak 's/comandaAberta/ticketAberto/' \"$f\" && rm \"$f.bak\"; python3 -c \"import os; open(os.path.join('src', 'pedido.ts'), 'a').write('export const ticketDoPedido = 2;\\n')\"";
+    let saida = bash_de_verdade(&projeto, "vigia-codigo", "toolu_caso3", sed_e_python_em_variavel);
+    assert_eq!(
+        vigia_so_pelo_texto(&projeto, "vigia-codigo", sed_e_python_em_variavel),
+        "",
+        "o texto não mostra o alvo"
+    );
+    assert!(
+        saida.contains("src/comanda.ts") && saida.contains("src/pedido.ts"),
+        "arquivo rastreado que mudou: {saida}"
+    );
+    assert!(!saida.contains(".bak"), "{saida}");
+}
+
+// Risco: o vigia que lê o git acusa o que o comando não gravou e o agente para em falso positivo.
+#[test]
+fn vigia_codigo_pelo_git_deixa_de_fora_o_que_o_comando_nao_gravou() {
+    let projeto = projeto_com_regra_de_glossario();
+    fs::write(projeto.raiz.join("src/antigo.ts"), "export const ticketAntigo = 1;\n").unwrap();
+
+    assert_eq!(
+        bash_de_verdade(&projeto, "vigia-codigo", "toolu_leitura", "git status --short > /dev/null"),
+        "",
+        "arquivo sujo de antes do comando passa"
+    );
+    assert_eq!(
+        bash_de_verdade(
+            &projeto,
+            "vigia-codigo",
+            "toolu_rascunho",
+            "a=.scratch; mkdir -p $a/src && echo 'export const ticketRascunho = 1;' > $a/src/rascunho.ts"
+        ),
+        "",
+        "caminho livre sem issue não é código do produto"
+    );
+    assert_eq!(
+        bash_de_verdade(
+            &projeto,
+            "vigia-codigo",
+            "toolu_gerador",
+            "for n in $(seq 1 31); do echo 'export const ticketGerado = 1;' > src/gerado$n.ts; done"
+        ),
+        "",
+        "mais de 30 arquivos num comando é gerador ou formatador: fica para o validador"
+    );
+}
+
+// Risco: o agente grava um teste pelo Bash num caminho montado em variável e o teste sem risco passa.
+#[test]
+fn vigia_teste_confere_pelo_git_o_teste_gravado_pelo_bash() {
+    let projeto = Projeto::novo("issue/7-x");
+    fs::create_dir_all(projeto.raiz.join("docs")).unwrap();
+    fs::write(
+        projeto.raiz.join("docs/regras-de-codigo.json"),
+        json!({ "versao": 1, "regras": [{ "id": "R1", "principio": "P5", "verificacao": { "tipo": "teste-cobre-risco" } }] }).to_string(),
+    )
+    .unwrap();
+    fs::write(projeto.raiz.join("docs/riscos.md"), "| RK1 | Cupom vencido aceito | margem | cupom | #12 | |\n").unwrap();
+    let comando = "a=src; mkdir -p $a && python3 -c \"open('$a/cupom.test.ts', 'w').write('it(\\\"soma\\\", () => { expect(somar(1, 2)).toBe(3); });\\n')\"";
+    let saida = bash_de_verdade(&projeto, "vigia-teste", "toolu_teste", comando);
+    assert!(saida.contains("\"decision\":\"block\"") && saida.contains("src/cupom.test.ts"), "{saida}");
+    assert!(saida.contains("o teste não cita o risco"), "{saida}");
+}
+
 #[test]
 fn smart_zone_avisa_e_depois_barra() {
     let projeto = Projeto::novo("issue/7-x");

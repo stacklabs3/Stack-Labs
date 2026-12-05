@@ -8,6 +8,7 @@ pub mod custo;
 pub mod escrita_por_bash;
 pub mod homonimas;
 pub mod hooks;
+pub mod mudancas_do_bash;
 pub mod pre_push;
 pub mod revisao_por_modelo;
 pub mod riscos;
