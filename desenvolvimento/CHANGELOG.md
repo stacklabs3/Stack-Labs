@@ -11,6 +11,17 @@ Cada versão do método StackLabs, a mais nova primeiro. A versão vive em [VERS
 
 Toda PR que muda `desenvolvimento/agentes/` sobe a versão e acrescenta a entrada aqui.
 
+## 6.3.1 (2026-12-08)
+
+Vindo do Excurfly (stacklabs3/excurfly#3102): a fila de sobras mesclada reabria com o mesmo nome.
+
+- **A Torre não reabre a fila de sobras que já entrou na branch base** (`skills/torre/torre.py`,
+  `avancar_estado`). Quando a fila de sobras entra, as branches que ela tratou saem de
+  `fora_da_dev.itens`. Antes, a varredura dessa volta era de antes do merge: o `planejar` da mesma
+  volta reabria `ajustes-sobras-<n>` com um `aberta_em` novo, e a PR mesclada (criada antes dele)
+  nunca mais contava. No Excurfly, em 08/12, isso deu quatro execuções a mais depois do merge. O
+  teste `FilaDeSobrasMesclada` cobre o caso.
+
 ## 6.3.0 (2026-12-08)
 
 Vindo do Prospeccao: a Torre do método decide pelas quatro lentes (`skills/torre/CICLO.md`,

@@ -1399,8 +1399,12 @@ def avancar_estado(estado: Dict[str, Any], retrato: Dict[str, Any], configuracao
         nome = codigo["ajustes"]["nome"]
         if integracao_mesclada(retrato, nome, codigo["ajustes"].get("aberta_em")):
             anotar(estado, f"fila de ajustes {nome} está MERGED na {branch_base()} (pela fonte)")
-            for item in ([] if codigo["ajustes"].get("externa") else estado["fora_da_dev"]["itens"]):
+            tratadas = [] if codigo["ajustes"].get("externa") else estado["fora_da_dev"]["itens"]
+            for item in tratadas:
                 estado.setdefault("fora_da_dev_tratadas", {})[item["branch"]] = retrato["branches"].get(item["branch"])
+            # A varredura desta volta é de antes do merge: sem tirar as tratadas, o `planejar` da mesma volta reabre a
+            # fila de sobras com o mesmo nome e um `aberta_em` novo, e a PR já mesclada nunca mais conta.
+            estado["fora_da_dev"]["itens"] = [item for item in estado["fora_da_dev"]["itens"] if item not in tratadas]
             concluir_execucoes_do_alvo(estado, f"ajustes:{nome}")
             if nome.startswith(f"ajustes-par-{estado['ciclo'] + 1}"):
                 fechar_ciclo(estado, melhorias)

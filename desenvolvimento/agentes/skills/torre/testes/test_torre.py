@@ -369,6 +369,33 @@ class PararDepoisDoLote(ComConfiguracao):
         self.assertIsNone(torre.parada_depois_do_lote(estado, configuracao))
 
 
+class FilaDeSobrasMesclada(ComConfiguracao):
+    """A fila de sobras mesclada não reabre com o mesmo nome na mesma volta, pelas branches que ela já tratou (o laço da
+    ajustes-sobras-2-0812, 08/12/2026: quatro execuções depois do merge da #3101)."""
+
+    def test_depois_do_merge_a_volta_nao_reabre_a_fila_de_sobras(self) -> None:
+        branches = {"chore/torre-chrome-conta-1": "abc123", "issue/884-politica-de-cookies": "def456"}
+        estado = estado_vazio()
+        estado.update({"avaliacoes": {}, "ciclo": 0})
+        estado["fora_da_dev"] = {"itens": [{"branch": branch, "so_na_branch": ["arquivo.md"], "diferentes_da_dev": [],
+                                            "pesquisa_so_na_branch": []} for branch in branches]}
+        estado["codigo"] = {"fase": "ajustes", "lote": None, "par": None, "proximo_par": {"numero": 2},
+                            "ultimo_lote": {"numero": 1, "fora": [], "mesclou": True},
+                            "ajustes": {"nome": "ajustes-sobras-2-0812", "externa": False,
+                                        "aberta_em": "2026-12-08T17:39:00-03:00", "filas_do_par": []}}
+        retrato = {"issues_abertas": {}, "branches": branches,
+                   "prs_das_integracoes": {"integracao/ajustes-sobras-2-0812": {
+                       "state": "MERGED", "baseRefName": "dev", "createdAt": "2026-12-08T17:44:00-03:00"}}}
+        with mock.patch.object(torre, "candidatas_do_lote", return_value=[]), \
+             mock.patch.object(torre, "candidatas_de_codigo", return_value=[]), \
+             mock.patch.object(torre, "issues_de_ajustes_abertas", return_value=[]):
+            torre.avancar_estado(estado, retrato, {}, melhorias_vazias())
+            acoes = torre.planejar(estado, retrato, {"max_laterais": 0}, melhorias_vazias())
+        self.assertIsNone(estado["codigo"]["ajustes"])
+        self.assertEqual(estado["codigo"]["fase"], "planejar-par")
+        self.assertEqual([acao for acao in acoes if acao["tipo"] == "ajustes"], [])
+
+
 class AmbienteDoCiLocalNosAjustes(ComConfiguracao):
     """A configuração leva variáveis ao CI local da fila de ajustes (no excurfly, dois jobs e a amostra da memória)."""
 
