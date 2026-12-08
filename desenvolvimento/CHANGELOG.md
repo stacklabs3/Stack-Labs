@@ -11,6 +11,18 @@ Cada versão do método StackLabs, a mais nova primeiro. A versão vive em [VERS
 
 Toda PR que muda `desenvolvimento/agentes/` sobe a versão e acrescenta a entrada aqui.
 
+## 6.3.0 (2026-12-08)
+
+Vindo do Prospeccao: a Torre do método decide pelas quatro lentes (`skills/torre/CICLO.md`,
+*Decisão pelas quatro lentes*), mas o método não trazia duas delas. Sem elas, toda decisão da Torre
+saía `bloqueado` com "Unknown skill".
+
+- **`ceo-advisor` e `cto-advisor` entram nas recomendadas**, em `agentes/skills/recomendada/`, e o
+  instalador as leva a cada projeto. A cópia é fiel a `alirezarezvani/claude-skills`
+  (`c-level-advisor/skills/`, commit `40b19f3`, licença MIT, com o `LICENSE` em cada pasta). As
+  referências a `../agent-protocol/`, `culture-architect/`, `board-deck-builder/` e
+  `company-context.md` são do repositório de origem e não existem aqui: a lente segue sem elas.
+
 ## 6.2.0 (2026-12-05)
 
 Vindo do Excurfly, onde código editado pelo Bash com o caminho numa variável passou sem vigia
